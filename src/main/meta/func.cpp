@@ -1484,7 +1484,7 @@ namespace lsp
                 (int32_t(vst2_uid[0]) << 24) |
                 (int32_t(vst2_uid[1]) << 16) |
                 (int32_t(vst2_uid[2]) << 8) |
-                (int32_t(vst2_uid[4]));
+                (int32_t(vst2_uid[3]));
 
             const int32_t vstfxid = (for_controller) ? (('V' << 16) | ('S' << 8) | 'E') : (('V' << 16) | ('S' << 8) | 'T');
             snprintf(dst, 7, "%06X", vstfxid);
