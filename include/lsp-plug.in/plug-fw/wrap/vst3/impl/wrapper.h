@@ -1652,8 +1652,12 @@ namespace lsp
 
                 // Update settings: workaround for some hosts like Renoise that do not call process() for plugins
                 // after their instantiation.
-                if (check_parameters_updated())
-                    apply_settings_update();
+                if (pPlugin->sample_rate() != 0)
+                {
+                    // We can update settings only when the sample rate is defined (setupProcessing is called).
+                    if (check_parameters_updated())
+                        apply_settings_update();
+                }
             }
 
             return (res == STATUS_OK) ? Steinberg::kResultOk : Steinberg::kInternalError;
@@ -1934,6 +1938,11 @@ namespace lsp
                     continue;
                 port->setup(setup.maxSamplesPerBlock);
             }
+
+            // Update settings: workaround for some hosts like Renoise that do not call process() for plugins
+            // after their instantiation.
+            if (check_parameters_updated())
+                apply_settings_update();
 
             return Steinberg::kResultOk;
         }

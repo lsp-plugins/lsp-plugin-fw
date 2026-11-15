@@ -5,6 +5,7 @@
 === 1.0.42 ===
 * Fixed linkage of launcher application when test mode is enabled.
 * Fixed invalid VST3 legacy plugin identifier generation in moduleinfo.json.
+* Fixed crash of VST3 plugins on setState when no setupProcessing was called.
 
 === 1.0.41 ===
 * Fixed recent VST3 sizing issues in new Ardour 8.9 version.
