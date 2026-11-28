@@ -441,6 +441,8 @@ namespace lsp
                 knob->value()->set((flags & KF_DFL) ? fDefaultValue : value);
             knob->meter_min()->set(mtr_min);
             knob->meter_max()->set(mtr_max);
+            if (nFlags & KF_STEP)
+                step            = fStep;
             knob->step()->set(step);
             knob->balance()->set(balance);
 

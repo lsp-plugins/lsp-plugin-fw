@@ -1,6 +1,6 @@
 /*
- * Copyright (C) 2025 Linux Studio Plugins Project <https://lsp-plug.in/>
- *           (C) 2025 Vladimir Sadovnikov <sadko4u@gmail.com>
+ * Copyright (C) 2026 Linux Studio Plugins Project <https://lsp-plug.in/>
+ *           (C) 2026 Vladimir Sadovnikov <sadko4u@gmail.com>
  *
  * This file is part of lsp-plugin-fw
  * Created on: 5 июл. 2021 г.
@@ -49,9 +49,11 @@ namespace lsp
                     FF_DFL          = 1 << 2,
                     FF_VALUE        = 1 << 3,
                     FF_STEP         = 1 << 4,
-                    FF_LOG          = 1 << 5,
-                    FF_LOG_SET      = 1 << 6,
-                    FF_BAL_SET      = 1 << 7
+                    FF_ASTEP        = 1 << 5,
+                    FF_DSTEP        = 1 << 6,
+                    FF_LOG          = 1 << 7,
+                    FF_LOG_SET      = 1 << 8,
+                    FF_BAL_SET      = 1 << 9
                 };
 
             protected:
