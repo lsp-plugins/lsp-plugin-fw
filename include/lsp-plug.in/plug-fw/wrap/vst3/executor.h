@@ -42,6 +42,10 @@ namespace lsp
             private:
                 ipc::IExecutor             *pExecutor;
                 atomic_t                    nActiveTasks;
+                bool                        bOffline;
+
+            private:
+                void                        wait_for_active_tasks();
 
             public:
                 Executor(ipc::IExecutor *executor);
@@ -51,6 +55,15 @@ namespace lsp
 
                 Executor & operator = (const Executor &) = delete;
                 Executor & operator = (Executor &&) = delete;
+
+            public:
+                /**
+                 * Set offline mode for the executor
+                 * @param offline offline mode
+                 * @return previous state of the offline mode
+                 */
+                bool                        set_offline_mode(bool offline);
+                inline bool                 is_offline_mode(bool offline) const     { return bOffline; }
 
             protected:
                 virtual void task_finished(ipc::ITask *task) override;

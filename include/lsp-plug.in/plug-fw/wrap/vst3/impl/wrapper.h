@@ -1876,8 +1876,15 @@ namespace lsp
             {
                 case Steinberg::Vst::kRealtime:
                 case Steinberg::Vst::kPrefetch:
-                case Steinberg::Vst::kOffline:
+                    if (pExecutor != NULL)
+                        pExecutor->set_offline_mode(false);
                     break;
+
+                case Steinberg::Vst::kOffline:
+                    if (pExecutor != NULL)
+                        pExecutor->set_offline_mode(true);
+                    break;
+
                 default:
                     return Steinberg::kInvalidArgument;
             }

@@ -36,11 +36,31 @@ namespace lsp
         {
             pExecutor       = executor;
             atomic_store(&nActiveTasks, 0);
+            bOffline        = false;
         }
 
         Executor::~Executor()
         {
             pExecutor       = NULL;
+        }
+
+        void Executor::wait_for_active_tasks()
+        {
+            while (atomic_load(&nActiveTasks) > 0)
+                ipc::Thread::sleep(10);
+        }
+
+        bool Executor::set_offline_mode(bool offline)
+        {
+            if (bOffline == offline)
+                return offline;
+
+            // We need to wait until all offline tasks have finished before switching to offline mode
+            if (offline)
+                wait_for_active_tasks();
+
+            bOffline        = offline;
+            return !offline;
         }
 
         void Executor::task_finished(ipc::ITask *task)
@@ -53,6 +73,13 @@ namespace lsp
         {
             if (pExecutor == NULL)
                 return false;
+
+            // Immediately execute task in offline mode
+            if (bOffline)
+            {
+                run_task(task);
+                return true;
+            }
 
             // Try to submit task
             atomic_add(&nActiveTasks, 1);
@@ -70,8 +97,7 @@ namespace lsp
         void Executor::shutdown()
         {
             // We need to wait until all offline tasks have been executed
-            while (atomic_load(&nActiveTasks) > 0)
-                ipc::Thread::sleep(10);
+            wait_for_active_tasks();
         }
 
     } /* namespace vst3 */
