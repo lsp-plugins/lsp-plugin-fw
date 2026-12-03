@@ -292,79 +292,102 @@ namespace lsp
 
         void SamplePlayer::process_async_requests()
         {
-            if ((sLoadTask.idle()) && (nUpdateReq != nUpdateResp))
+            size_t changes;
+
+            do
             {
-                // Requested cancel of the playback?
-                if (strlen(sReqFileName) == 0)
+                changes     = 0;
+
+                if ((sLoadTask.idle()) && (nUpdateReq != nUpdateResp))
                 {
-                    // Cancel active playbacks and unbind samples if needed
-                    for (size_t i=0; i<2; ++i)
+                    if (strlen(sReqFileName) == 0) // Requested cancel of the playback?
                     {
-                        vPlaybacks[i].cancel();
-                        if (bReqRelease)
-                            vPlayers[i].unbind(0);
+                        // Cancel active playbacks and unbind samples if needed
+                        for (size_t i=0; i<2; ++i)
+                        {
+                            vPlaybacks[i].cancel();
+                            if (bReqRelease)
+                                vPlayers[i].unbind(0);
+                        }
+
+                        nUpdateResp     = nUpdateReq;
+                        sFileName[0]    = '\0';
+                        ++changes;
+                    }
+                    else if (strcmp(sReqFileName, sFileName) == 0) // File name matches, need to update position?
+                    {
+                        // Cancel current playbacks
+                        for (size_t i=0; i<2; ++i)
+                            vPlaybacks[i].cancel();
+
+                        nUpdateResp     = nUpdateReq;
+                        play_current_sample(nReqPosition);
+                        ++changes;
+                    }
+                    else
+                    {
+                        // We need to load file first before doing the rest stuff
+                        strcpy(sFileName, sReqFileName);
+                        if ((pExecutor != NULL) && (pExecutor->submit(&sLoadTask)))
+                        {
+                            nUpdateResp     = nUpdateReq;
+                            ++changes;
+                        }
+                    }
+                }
+
+                if (sLoadTask.completed())
+                {
+                    // Some payload data received?
+                    if ((sLoadTask.successful()) && (nUpdateReq == nUpdateResp))
+                    {
+                        // Bind new sample to players
+                        for (size_t i=0; i<2; ++i)
+                            vPlayers[i].bind(0, pLoaded);
+
+                        // Launch the playback
+                        pLoaded     = NULL;
+                        play_current_sample(nReqPosition);
                     }
 
-                    nUpdateResp     = nUpdateReq;
-                    sFileName[0]    = '\0';
-                    return;
+                    // Reset the loading task to idle state
+                    sLoadTask.reset();
+                    ++changes;
                 }
-
-                // File name matches, need to update position?
-                if (strcmp(sReqFileName, sFileName) == 0)
-                {
-                    // Cancel current playbacks
-                    for (size_t i=0; i<2; ++i)
-                        vPlaybacks[i].cancel();
-
-                    nUpdateResp     = nUpdateReq;
-                    play_current_sample(nReqPosition);
-                    return;
-                }
-
-                // We need to load file first before doing the rest stuff
-                strcpy(sFileName, sReqFileName);
-                if ((pExecutor != NULL) && (pExecutor->submit(&sLoadTask)))
-                    nUpdateResp     = nUpdateReq;
-            }
-            else if (sLoadTask.completed())
-            {
-                // Some payload data received?
-                if ((sLoadTask.successful()) && (nUpdateReq == nUpdateResp))
-                {
-                    // Bind new sample to players
-                    for (size_t i=0; i<2; ++i)
-                        vPlayers[i].bind(0, pLoaded);
-
-                    // Launch the playback
-                    pLoaded     = NULL;
-                    play_current_sample(nReqPosition);
-                }
-
-                // Reset the loading task to idle state
-                sLoadTask.reset();
-            }
+            } while (changes > 0);
         }
 
         void SamplePlayer::process_gc_tasks()
         {
-            if (sGCTask.completed())
-                sGCTask.reset();
+            size_t changes;
 
-            if (sGCTask.idle())
+            do
             {
-                // Obtain the list of samples for destroy
-                if (pGCList == NULL)
+                changes     = 0;
+                if (sGCTask.completed())
                 {
-                    for (size_t i=0; i<2; ++i)
-                        if ((pGCList = vPlayers[i].gc()) != NULL)
-                            break;
+                    sGCTask.reset();
+                    ++changes;
                 }
 
-                // Submit garbage collection task if needed
-                if ((pGCList != NULL) && (pExecutor != NULL))
-                    pWrapper->executor()->submit(&sGCTask);
-            }
+                if (sGCTask.idle())
+                {
+                    // Obtain the list of samples for destroy
+                    if (pGCList == NULL)
+                    {
+                        for (size_t i=0; i<2; ++i)
+                            if ((pGCList = vPlayers[i].gc()) != NULL)
+                                break;
+                    }
+
+                    // Submit garbage collection task if needed
+                    if ((pGCList != NULL) && (pExecutor != NULL))
+                    {
+                        pExecutor->submit(&sGCTask);
+                        ++changes;
+                    }
+                }
+            } while (changes > 0);
         }
 
         void SamplePlayer::play_current_sample(wsize_t position)
