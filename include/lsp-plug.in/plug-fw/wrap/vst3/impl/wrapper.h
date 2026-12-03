@@ -850,19 +850,6 @@ namespace lsp
             // Show quirks
             log_host_quirks(nHostQuirks);
 
-            lsp_trace("Creating executor service");
-            ipc::IExecutor *executor    = pFactory->acquire_executor();
-            if (executor != NULL)
-            {
-                // Create wrapper around native executor
-                pExecutor           = new core::Executor(executor);
-                if (pExecutor == NULL)
-                {
-                    pFactory->release_executor();
-                    return Steinberg::kInternalError;
-                }
-            }
-
             // Obtain plugin metadata
             const meta::plugin_t *meta = (pPlugin != NULL) ? pPlugin->metadata() : NULL;
             if (meta == NULL)
@@ -2921,6 +2908,20 @@ namespace lsp
 
         ipc::IExecutor *Wrapper::executor()
         {
+            if (pExecutor != NULL)
+                return pExecutor;
+
+            // Acquire executor from the factory
+            lsp_trace("Creating executor service");
+            ipc::IExecutor * const executor = pFactory->acquire_executor();
+            if (executor != NULL)
+            {
+                // Create wrapper around native executor
+                pExecutor           = new core::Executor(executor);
+                if (pExecutor == NULL)
+                    pFactory->release_executor();
+            }
+
             return pExecutor;
         }
 

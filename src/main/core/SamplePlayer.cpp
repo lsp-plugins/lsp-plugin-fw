@@ -70,6 +70,7 @@ namespace lsp
         {
             pMetadata       = plugin;
             pWrapper        = NULL;
+            pExecutor       = NULL;
 
             pOut[0]         = NULL;
             pOut[1]         = NULL;
@@ -197,7 +198,8 @@ namespace lsp
         void SamplePlayer::init(plug::IWrapper *wrapper, plug::IPort **ports, size_t count)
         {
             // Remember the wrapper
-            pWrapper = wrapper;
+            pWrapper    = wrapper;
+            pExecutor   = wrapper->executor();
 
             // Connect output ports
             connect_outputs(ports, count);
@@ -290,8 +292,6 @@ namespace lsp
 
         void SamplePlayer::process_async_requests()
         {
-            ipc::IExecutor * const executor = pWrapper->executor();
-
             if ((sLoadTask.idle()) && (nUpdateReq != nUpdateResp))
             {
                 // Requested cancel of the playback?
@@ -324,7 +324,7 @@ namespace lsp
 
                 // We need to load file first before doing the rest stuff
                 strcpy(sFileName, sReqFileName);
-                if ((executor != NULL) && (executor->submit(&sLoadTask)))
+                if ((pExecutor != NULL) && (pExecutor->submit(&sLoadTask)))
                     nUpdateResp     = nUpdateReq;
             }
             else if (sLoadTask.completed())
@@ -362,12 +362,8 @@ namespace lsp
                 }
 
                 // Submit garbage collection task if needed
-                if (pGCList != NULL)
-                {
-                    ipc::IExecutor * const executor = pWrapper->executor();
-                    if (executor != NULL)
-                        pWrapper->executor()->submit(&sGCTask);
-                }
+                if ((pGCList != NULL) && (pExecutor != NULL))
+                    pWrapper->executor()->submit(&sGCTask);
             }
         }
 

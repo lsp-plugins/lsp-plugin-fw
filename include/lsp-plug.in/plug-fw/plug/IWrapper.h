@@ -1,6 +1,6 @@
 /*
- * Copyright (C) 2023 Linux Studio Plugins Project <https://lsp-plug.in/>
- *           (C) 2023 Vladimir Sadovnikov <sadko4u@gmail.com>
+ * Copyright (C) 2026 Linux Studio Plugins Project <https://lsp-plug.in/>
+ *           (C) 2026 Vladimir Sadovnikov <sadko4u@gmail.com>
  *
  * This file is part of lsp-plugin-fw
  * Created on: 24 нояб. 2020 г.
@@ -76,9 +76,12 @@ namespace lsp
                  */
                 inline plug::Module            *module()            { return pPlugin;           }
 
-                /** Get executor service
+                /**
+                 * Get executor service. Obtaining executor service is a lazy initialization operation,
+                 * so the method is not RT-safe. Plugins should request pointer to the executor at the
+                 * initialization stage and use it afterwards.
                  *
-                 * @return executor service
+                 * @return executor service or NULL if executor service is not available
                  */
                 virtual ipc::IExecutor         *executor();
 

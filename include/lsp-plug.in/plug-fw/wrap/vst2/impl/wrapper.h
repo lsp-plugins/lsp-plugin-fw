@@ -114,20 +114,6 @@ namespace lsp
             AEffect * const e               = pEffect;
             const meta::plugin_t * const m  = pPlugin->metadata();
 
-            // Acquire executor from the factory
-            lsp_trace("Creating executor service");
-            ipc::IExecutor * const executor = pFactory->acquire_executor();
-            if (executor != NULL)
-            {
-                // Create wrapper around native executor
-                pExecutor           = new core::Executor(executor);
-                if (pExecutor == NULL)
-                {
-                    pFactory->release_executor();
-                    return STATUS_UNKNOWN_ERR;
-                }
-            }
-
             // Create ports
             lsp_trace("Creating ports for %s - %s", m->name, m->description);
             lltl::parray<plug::IPort> plugin_ports;
@@ -514,6 +500,20 @@ namespace lsp
 
         ipc::IExecutor *Wrapper::executor()
         {
+            if (pExecutor != NULL)
+                return pExecutor;
+
+            // Acquire executor from the factory
+            lsp_trace("Creating executor service");
+            ipc::IExecutor * const executor = pFactory->acquire_executor();
+            if (executor != NULL)
+            {
+                // Create wrapper around native executor
+                pExecutor           = new core::Executor(executor);
+                if (pExecutor == NULL)
+                    pFactory->release_executor();
+            }
+
             return pExecutor;
         }
 
