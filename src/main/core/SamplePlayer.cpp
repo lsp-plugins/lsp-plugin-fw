@@ -1,6 +1,6 @@
 /*
- * Copyright (C) 2022 Linux Studio Plugins Project <https://lsp-plug.in/>
- *           (C) 2022 Vladimir Sadovnikov <sadko4u@gmail.com>
+ * Copyright (C) 2026 Linux Studio Plugins Project <https://lsp-plug.in/>
+ *           (C) 2026 Vladimir Sadovnikov <sadko4u@gmail.com>
  *
  * This file is part of lsp-plugin-fw
  * Created on: 18 дек. 2022 г.
@@ -290,6 +290,8 @@ namespace lsp
 
         void SamplePlayer::process_async_requests()
         {
+            ipc::IExecutor * const executor = pWrapper->executor();
+
             if ((sLoadTask.idle()) && (nUpdateReq != nUpdateResp))
             {
                 // Requested cancel of the playback?
@@ -322,10 +324,8 @@ namespace lsp
 
                 // We need to load file first before doing the rest stuff
                 strcpy(sFileName, sReqFileName);
-                if (pWrapper->executor()->submit(&sLoadTask))
-                {
+                if ((executor != NULL) && (executor->submit(&sLoadTask)))
                     nUpdateResp     = nUpdateReq;
-                }
             }
             else if (sLoadTask.completed())
             {
@@ -363,7 +363,11 @@ namespace lsp
 
                 // Submit garbage collection task if needed
                 if (pGCList != NULL)
-                    pWrapper->executor()->submit(&sGCTask);
+                {
+                    ipc::IExecutor * const executor = pWrapper->executor();
+                    if (executor != NULL)
+                        pWrapper->executor()->submit(&sGCTask);
+                }
             }
         }
 

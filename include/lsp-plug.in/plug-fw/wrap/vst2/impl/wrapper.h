@@ -32,7 +32,6 @@
 
 #include <lsp-plug.in/common/debug.h>
 #include <lsp-plug.in/common/endian.h>
-#include <lsp-plug.in/ipc/NativeExecutor.h>
 
 #ifdef WITH_UI_FEATURE
     #include <lsp-plug.in/plug-fw/wrap/vst2/ui_wrapper.h>
@@ -112,8 +111,22 @@ namespace lsp
             };
         #endif /* LSP_TRACE */
 
-            AEffect *e                      = pEffect;
-            const meta::plugin_t *m         = pPlugin->metadata();
+            AEffect * const e               = pEffect;
+            const meta::plugin_t * const m  = pPlugin->metadata();
+
+            // Acquire executor from the factory
+            lsp_trace("Creating executor service");
+            ipc::IExecutor * const executor = pFactory->acquire_executor();
+            if (executor != NULL)
+            {
+                // Create wrapper around native executor
+                pExecutor           = new vst2::Executor(executor);
+                if (pExecutor == NULL)
+                {
+                    pFactory->release_executor();
+                    return STATUS_UNKNOWN_ERR;
+                }
+            }
 
             // Create ports
             lsp_trace("Creating ports for %s - %s", m->name, m->description);
@@ -235,9 +248,10 @@ namespace lsp
             // Shutdown and delete executor if exists
             if (pExecutor != NULL)
             {
+                lsp_finally { pFactory->release_executor(); };
                 pExecutor->shutdown();
                 delete pExecutor;
-                pExecutor   = NULL;
+                pExecutor       = NULL;
             }
 
             // Destrop plugin
@@ -500,20 +514,7 @@ namespace lsp
 
         ipc::IExecutor *Wrapper::executor()
         {
-            lsp_trace("executor = %p", reinterpret_cast<void *>(pExecutor));
-            if (pExecutor != NULL)
-                return pExecutor;
-
-            lsp_trace("Creating native executor service");
-            ipc::NativeExecutor *exec = new ipc::NativeExecutor();
-            if (exec == NULL)
-                return NULL;
-            if (exec->start() != STATUS_OK)
-            {
-                delete exec;
-                return NULL;
-            }
-            return pExecutor = exec;
+            return pExecutor;
         }
 
         vst2::ParameterPort *Wrapper::parameter_port(size_t index)
@@ -620,7 +621,7 @@ namespace lsp
 
         void Wrapper::report_latency()
         {
-            size_t latency      = pPlugin->latency();
+            const size_t latency    = pPlugin->latency();
             if (nLatency == latency)
                 return;
 
@@ -631,8 +632,31 @@ namespace lsp
             if (pMaster)
             {
                 lsp_trace("Reporting latency = %d samples to the host", int(latency));
-                pMaster(pEffect, audioMasterIOChanged, 0, 0, 0, 0);
+                pMaster(pEffect, audioMasterIOChanged, 0, 0, NULL, 0);
             }
+        }
+
+        void Wrapper::start_process()
+        {
+            // Poll the host about processing mode and configure executor in realtime/offline mode
+            if (pExecutor != NULL)
+            {
+                bool offline        = false;
+                if (pMaster)
+                {
+                    VstInt32 level      = pMaster(pEffect, audioMasterGetCurrentProcessLevel, 0, 0, NULL, 0);
+                    offline             = (level == kVstProcessLevelOffline);
+                }
+
+                pExecutor->set_offline_mode(offline);
+            }
+        }
+
+        void Wrapper::stop_process()
+        {
+            // Disable offline mode if it was set on start_process()
+            if (pExecutor != NULL)
+                pExecutor->set_offline_mode(false);
         }
 
         void Wrapper::run(float** inputs, float** outputs, size_t samples)

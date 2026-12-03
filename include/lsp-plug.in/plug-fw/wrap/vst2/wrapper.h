@@ -38,6 +38,8 @@
 #include <lsp-plug.in/ipc/Mutex.h>
 #include <lsp-plug.in/lltl/parray.h>
 
+#include <lsp-plug.in/plug-fw/wrap/vst2/executor.h>
+
 namespace lsp
 {
     namespace vst2
@@ -63,7 +65,7 @@ namespace lsp
                 AEffect                            *pEffect;
                 vst2::Factory                      *pFactory;
                 audioMasterCallback                 pMaster;
-                ipc::IExecutor                     *pExecutor;
+                vst2::Executor                     *pExecutor;
                 vst2::chunk_t                       sChunk;
                 bool                                bUpdateSettings;
                 bool                                bStateManage;   // State management barrier
@@ -151,6 +153,8 @@ namespace lsp
                 size_t                          serialize_state(const void **dst, bool program);
                 void                            deserialize_state(const void *data, size_t size);
                 void                            request_state_dump();
+                void                            start_process();
+                void                            stop_process();
 
                 inline core::SamplePlayer      *sample_player();
 

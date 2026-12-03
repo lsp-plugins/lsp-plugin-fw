@@ -25,6 +25,7 @@
 #include <lsp-plug.in/plug-fw/version.h>
 
 #include <lsp-plug.in/common/debug.h>
+#include <lsp-plug.in/ipc/NativeExecutor.h>
 #include <lsp-plug.in/lltl/darray.h>
 #include <lsp-plug.in/plug-fw/core/Resources.h>
 #include <lsp-plug.in/plug-fw/meta/manifest.h>
@@ -39,6 +40,8 @@ namespace lsp
         Factory::Factory()
         {
             nReferences     = 1;
+            nRefExecutor    = 0;
+            pExecutor       = NULL;
 
             // Obtain the resource loader
             lsp_trace("Obtaining resource loader...");
@@ -154,6 +157,60 @@ namespace lsp
         resource::ILoader *Factory::resources()
         {
             return pLoader;
+        }
+
+        ipc::IExecutor *Factory::acquire_executor()
+        {
+            lsp_trace("this=%p", this);
+
+            if (!sMutex.lock())
+                return NULL;
+            lsp_finally { sMutex.unlock(); };
+
+            // Try to perform quick access
+            if (pExecutor != NULL)
+            {
+                ++nRefExecutor;
+                return pExecutor;
+            }
+
+            // Create executor
+            ipc::NativeExecutor *executor = new ipc::NativeExecutor();
+            if (executor == NULL)
+                return NULL;
+            lsp_trace("Allocated executor=%p", executor);
+
+            // Launch executor
+            status_t res = executor->start();
+            if (res != STATUS_OK)
+            {
+                lsp_trace("Failed to start executor=%p, code=%d", executor, int(res));
+                delete executor;
+                return NULL;
+            }
+
+            // Update status
+            ++nRefExecutor;
+            return pExecutor = executor;
+        }
+
+        void Factory::release_executor()
+        {
+            lsp_trace("this=%p", this);
+
+            if (!sMutex.lock())
+                return;
+            lsp_finally { sMutex.unlock(); };
+
+            if ((--nRefExecutor) > 0)
+                return;
+            if (pExecutor == NULL)
+                return;
+
+            lsp_trace("Destroying executor pExecutor=%p", pExecutor);
+            pExecutor->shutdown();
+            delete pExecutor;
+            pExecutor   = NULL;
         }
 
     } /* namespace vst2 */
