@@ -32,6 +32,7 @@
 #include <lsp-plug.in/ipc/IExecutor.h>
 #include <lsp-plug.in/ipc/Mutex.h>
 #include <lsp-plug.in/plug-fw/meta/manifest.h>
+#include <lsp-plug.in/plug-fw/core/Executor.h>
 #include <lsp-plug.in/plug-fw/core/KVTDispatcher.h>
 #include <lsp-plug.in/plug-fw/core/KVTStorage.h>
 #include <lsp-plug.in/plug-fw/core/Resources.h>
@@ -41,7 +42,6 @@
 
 #include <steinberg/vst3.h>
 
-#include <lsp-plug.in/plug-fw/wrap/vst3/executor.h>
 #include <lsp-plug.in/plug-fw/wrap/vst3/factory.h>
 #include <lsp-plug.in/plug-fw/wrap/vst3/ports.h>
 #include <lsp-plug.in/plug-fw/wrap/vst3/quirks.h>
@@ -120,7 +120,7 @@ namespace lsp
                 Steinberg::FUnknown                *pHostContext;           // Host context
                 Steinberg::Vst::IHostApplication   *pHostApplication;       // Host application
                 Steinberg::Vst::IConnectionPoint   *pPeerConnection;        // Peer connection
-                vst3::Executor                     *pExecutor;              // Offline task executor
+                core::Executor                     *pExecutor;              // Offline task executor
                 lltl::parray<plug::IPort>           vAllPorts;              // All possible plugin ports
                 lltl::parray<vst3::AudioBufferPort> vAudioBuffers;          // Audio buffer ports
                 lltl::parray<audio_bus_t>           vAudioIn;               // Input audio busses

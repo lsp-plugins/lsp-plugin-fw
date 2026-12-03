@@ -120,7 +120,7 @@ namespace lsp
             if (executor != NULL)
             {
                 // Create wrapper around native executor
-                pExecutor           = new vst2::Executor(executor);
+                pExecutor           = new core::Executor(executor);
                 if (pExecutor == NULL)
                 {
                     pFactory->release_executor();

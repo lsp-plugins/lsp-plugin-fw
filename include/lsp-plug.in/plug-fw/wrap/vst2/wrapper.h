@@ -23,6 +23,7 @@
 #define LSP_PLUG_IN_PLUG_FW_WRAP_VST2_WRAPPER_H_
 
 #include <lsp-plug.in/plug-fw/version.h>
+#include <lsp-plug.in/plug-fw/core/Executor.h>
 #include <lsp-plug.in/plug-fw/core/KVTDispatcher.h>
 #include <lsp-plug.in/plug-fw/core/KVTStorage.h>
 #include <lsp-plug.in/plug-fw/core/SamplePlayer.h>
@@ -38,7 +39,6 @@
 #include <lsp-plug.in/ipc/Mutex.h>
 #include <lsp-plug.in/lltl/parray.h>
 
-#include <lsp-plug.in/plug-fw/wrap/vst2/executor.h>
 
 namespace lsp
 {
@@ -65,7 +65,7 @@ namespace lsp
                 AEffect                            *pEffect;
                 vst2::Factory                      *pFactory;
                 audioMasterCallback                 pMaster;
-                vst2::Executor                     *pExecutor;
+                core::Executor                     *pExecutor;
                 vst2::chunk_t                       sChunk;
                 bool                                bUpdateSettings;
                 bool                                bStateManage;   // State management barrier

@@ -29,7 +29,6 @@
 #include <lsp-plug.in/plug-fw/meta/func.h>
 #include <lsp-plug.in/plug-fw/wrap/vst2/factory.h>
 #include <lsp-plug.in/plug-fw/wrap/vst2/wrapper.h>
-#include <lsp-plug.in/plug-fw/wrap/vst2/impl/executor.h>
 #include <lsp-plug.in/plug-fw/wrap/vst2/impl/factory.h>
 #include <lsp-plug.in/plug-fw/wrap/vst2/impl/pluglist.h>
 #include <lsp-plug.in/plug-fw/wrap/vst2/impl/wrapper.h>

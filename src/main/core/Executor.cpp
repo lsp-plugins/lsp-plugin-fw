@@ -1,9 +1,9 @@
 /*
- * Copyright (C) 2024 Linux Studio Plugins Project <https://lsp-plug.in/>
- *           (C) 2024 Vladimir Sadovnikov <sadko4u@gmail.com>
+ * Copyright (C) 2026 Linux Studio Plugins Project <https://lsp-plug.in/>
+ *           (C) 2026 Vladimir Sadovnikov <sadko4u@gmail.com>
  *
  * This file is part of lsp-plugin-fw
- * Created on: 14 янв. 2024 г.
+ * Created on: 3 дек. 2026 г.
  *
  * lsp-plugin-fw is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Lesser General Public License as published by
@@ -19,18 +19,15 @@
  * along with lsp-plugin-fw. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef LSP_PLUG_IN_PLUG_FW_WRAP_VST3_IMPL_EXECUTOR_H_
-#define LSP_PLUG_IN_PLUG_FW_WRAP_VST3_IMPL_EXECUTOR_H_
-
 #include <lsp-plug.in/plug-fw/version.h>
 
 #include <lsp-plug.in/ipc/Thread.h>
 
-#include <lsp-plug.in/plug-fw/wrap/vst3/executor.h>
+#include <lsp-plug.in/plug-fw/core/Executor.h>
 
 namespace lsp
 {
-    namespace vst3
+    namespace core
     {
         Executor::Executor(ipc::IExecutor *executor)
         {
@@ -100,8 +97,6 @@ namespace lsp
             wait_for_active_tasks();
         }
 
-    } /* namespace vst3 */
+    } /* namespace core */
 } /* namespace lsp */
 
-
-#endif /* LSP_PLUG_IN_PLUG_FW_WRAP_VST3_IMPL_EXECUTOR_H_ */

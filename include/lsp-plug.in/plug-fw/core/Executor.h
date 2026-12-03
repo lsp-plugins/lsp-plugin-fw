@@ -19,8 +19,8 @@
  * along with lsp-plugin-fw. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef LSP_PLUG_IN_PLUG_FW_WRAP_VST2_EXECUTOR_H_
-#define LSP_PLUG_IN_PLUG_FW_WRAP_VST2_EXECUTOR_H_
+#ifndef LSP_PLUG_IN_PLUG_FW_CORE_EXECUTOR_H_
+#define LSP_PLUG_IN_PLUG_FW_CORE_EXECUTOR_H_
 
 #include <lsp-plug.in/plug-fw/version.h>
 
@@ -29,10 +29,13 @@
 
 namespace lsp
 {
-    namespace vst2
+    namespace core
     {
         /**
-         * Executor service used for running LV2 offline tasks
+         * Executor service used for running offline tasks.
+         * Works as a client to factory's executor.
+         * Allows to switch between online (realtime) and offline modes.
+         * Executes tasks immediately for offline mode.
          */
         class Executor: public ipc::IExecutor
         {
@@ -70,9 +73,9 @@ namespace lsp
                 virtual void                shutdown() override;
         };
 
-    } /* namespace vst2 */
+    } /* namespace core */
 } /* namespace lsp */
 
 
 
-#endif /* LSP_PLUG_IN_PLUG_FW_WRAP_VST2_EXECUTOR_H_ */
+#endif /* LSP_PLUG_IN_PLUG_FW_CORE_EXECUTOR_H_ */
