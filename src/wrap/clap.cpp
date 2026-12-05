@@ -266,13 +266,35 @@ namespace lsp
         {
             lsp_trace("plugin=%p", plugin);
 
-            Wrapper *w = static_cast<Wrapper *>(plugin->plugin_data);
+            Wrapper * const w = static_cast<Wrapper *>(plugin->plugin_data);
             return w->tail_size();
         }
 
         const clap_plugin_tail tail_extension =
         {
             .get = get_tail
+        };
+
+        //---------------------------------------------------------------------
+        // Render extension
+
+        bool CLAP_ABI has_hard_realtime_requirement(const clap_plugin_t *plugin)
+        {
+            return false;
+        }
+
+        bool CLAP_ABI set_render(const clap_plugin_t *plugin, clap_plugin_render_mode mode)
+        {
+            lsp_trace("plugin=%p", plugin);
+
+            Wrapper * const w = static_cast<Wrapper *>(plugin->plugin_data);
+            return w->set_offline(mode == CLAP_RENDER_OFFLINE);
+        }
+
+        const clap_plugin_render render_extension =
+        {
+            .has_hard_realtime_requirement = has_hard_realtime_requirement,
+            .set = set_render
         };
 
     #ifdef WITH_UI_FEATURE
@@ -595,6 +617,8 @@ namespace lsp
                 return &note_ports_extension;
             if (!strcmp(id, CLAP_EXT_TAIL))
                 return &tail_extension;
+            if (!strcmp(id, CLAP_EXT_RENDER))
+                return &render_extension;
 
         #ifdef WITH_UI_FEATURE
             if ((!strcmp(id, CLAP_EXT_GUI)) && (w->ui_provided()))

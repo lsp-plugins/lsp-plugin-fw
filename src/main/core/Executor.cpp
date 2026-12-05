@@ -1,9 +1,9 @@
 /*
- * Copyright (C) 2024 Linux Studio Plugins Project <https://lsp-plug.in/>
- *           (C) 2024 Vladimir Sadovnikov <sadko4u@gmail.com>
+ * Copyright (C) 2026 Linux Studio Plugins Project <https://lsp-plug.in/>
+ *           (C) 2026 Vladimir Sadovnikov <sadko4u@gmail.com>
  *
  * This file is part of lsp-plugin-fw
- * Created on: 14 янв. 2024 г.
+ * Created on: 3 дек. 2026 г.
  *
  * lsp-plugin-fw is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Lesser General Public License as published by
@@ -19,28 +19,45 @@
  * along with lsp-plugin-fw. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef LSP_PLUG_IN_PLUG_FW_WRAP_VST3_IMPL_EXECUTOR_H_
-#define LSP_PLUG_IN_PLUG_FW_WRAP_VST3_IMPL_EXECUTOR_H_
-
 #include <lsp-plug.in/plug-fw/version.h>
 
 #include <lsp-plug.in/ipc/Thread.h>
 
-#include <lsp-plug.in/plug-fw/wrap/vst3/executor.h>
+#include <lsp-plug.in/plug-fw/core/Executor.h>
 
 namespace lsp
 {
-    namespace vst3
+    namespace core
     {
         Executor::Executor(ipc::IExecutor *executor)
         {
             pExecutor       = executor;
             atomic_store(&nActiveTasks, 0);
+            bOffline        = false;
         }
 
         Executor::~Executor()
         {
             pExecutor       = NULL;
+        }
+
+        void Executor::wait_for_active_tasks()
+        {
+            while (atomic_load(&nActiveTasks) > 0)
+                ipc::Thread::sleep(10);
+        }
+
+        bool Executor::set_offline_mode(bool offline)
+        {
+            if (bOffline == offline)
+                return offline;
+
+            // We need to wait until all offline tasks have finished before switching to offline mode
+            if (offline)
+                wait_for_active_tasks();
+
+            bOffline        = offline;
+            return !offline;
         }
 
         void Executor::task_finished(ipc::ITask *task)
@@ -51,6 +68,13 @@ namespace lsp
 
         bool Executor::submit(ipc::ITask *task)
         {
+            // Immediately execute task in offline mode
+            if (bOffline)
+            {
+                run_task(task);
+                return true;
+            }
+
             if (pExecutor == NULL)
                 return false;
 
@@ -70,12 +94,9 @@ namespace lsp
         void Executor::shutdown()
         {
             // We need to wait until all offline tasks have been executed
-            while (atomic_load(&nActiveTasks) > 0)
-                ipc::Thread::sleep(10);
+            wait_for_active_tasks();
         }
 
-    } /* namespace vst3 */
+    } /* namespace core */
 } /* namespace lsp */
 
-
-#endif /* LSP_PLUG_IN_PLUG_FW_WRAP_VST3_IMPL_EXECUTOR_H_ */

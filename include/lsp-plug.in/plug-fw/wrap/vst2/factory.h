@@ -40,6 +40,9 @@ namespace lsp
         {
             private:
                 uatomic_t               nReferences;        // Number of references
+                uatomic_t               nRefExecutor;       // Number of references to the executor
+                ipc::IExecutor         *pExecutor;          // Offline task executor
+                ipc::Mutex              sMutex;             // Mutex for managing factory state
                 resource::ILoader      *pLoader;            // Resource loader
                 meta::package_t        *pPackage;           // Package information
                 core::CatalogManager    sCatalogManager;    // Catalog management
@@ -65,6 +68,8 @@ namespace lsp
             public:
                 const meta::package_t  *manifest() const;
                 resource::ILoader      *resources();
+                ipc::IExecutor         *acquire_executor();
+                void                    release_executor();
 
                 status_t                create_plugin(plug::Module **module, const char *vst2_uid);
         };

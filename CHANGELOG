@@ -6,6 +6,9 @@
 * Fixed linkage of launcher application when test mode is enabled.
 * Fixed invalid VST3 legacy plugin identifier generation in moduleinfo.json.
 * Fixed crash of VST3 plugins on setState when no setupProcessing was called.
+* Heavy offline tasks like file loads/stores are immediately executed for
+  VST2, VST3 and CLAP plugin formats when the plugin is configured in offline
+  processing mode.
 
 === 1.0.41 ===
 * Fixed recent VST3 sizing issues in new Ardour 8.9 version.

@@ -28,6 +28,7 @@
 #include <lsp-plug.in/common/status.h>
 #include <lsp-plug.in/ipc/Mutex.h>
 #include <lsp-plug.in/lltl/parray.h>
+#include <lsp-plug.in/plug-fw/core/Executor.h>
 #include <lsp-plug.in/plug-fw/core/SamplePlayer.h>
 #include <lsp-plug.in/plug-fw/core/ShmClient.h>
 #include <lsp-plug.in/plug-fw/core/presets.h>
@@ -88,7 +89,7 @@ namespace lsp
                 clap::Factory                  *pFactory;           // CLAP plugin factory
                 const meta::package_t          *pPackage;           // Package metadata
                 clap::HostExtensions           *pExt;               // CLAP Extensions
-                ipc::IExecutor                 *pExecutor;          // Executor service
+                core::Executor                 *pExecutor;          // Executor service
                 core::preset_state_t            sPresetState;       // Preset state
                 int32_t                         nLatency;           // The actual plugin latency
                 int32_t                         nTailSize;          // Tail size
@@ -230,6 +231,7 @@ namespace lsp
                 inline HostExtensions          *extensions();
                 void                            set_preset_state(const core::preset_state_t *state, size_t mode);
                 bool                            fetch_preset_state(core::preset_state_t *state, bool force);
+                bool                            set_offline(bool offline);
 
         #ifdef WITH_UI_FEATURE
             public:
