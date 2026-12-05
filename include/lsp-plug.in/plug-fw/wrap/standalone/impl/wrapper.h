@@ -23,6 +23,7 @@
 #define LSP_PLUG_IN_PLUG_FW_WRAP_STANDALONE_IMPL_WRAPPER_H_
 
 #include <lsp-plug.in/plug-fw/version.h>
+#include <lsp-plug.in/plug-fw/core/Executor.h>
 #include <lsp-plug.in/plug-fw/core/SamplePlayer.h>
 #include <lsp-plug.in/plug-fw/wrap/standalone/ports.h>
 #include <lsp-plug.in/plug-fw/wrap/standalone/wrapper.h>
@@ -996,6 +997,31 @@ namespace lsp
             if (pExecutor != NULL)
                 return pExecutor;
 
+        #ifdef LSP_DEBUG
+            bool use_offline_executor = false;
+            LSPString option;
+            status_t res = system::get_env_var("LSP_STANDALONE_OFFLINE_EXECUTOR", &option);
+            if (res == STATUS_OK)
+            {
+                if ((option.equals_ascii_nocase("yes")
+                    || option.equals_ascii("1")
+                    || option.equals_ascii_nocase("on")))
+                    use_offline_executor = true;
+            }
+
+            if (use_offline_executor)
+            {
+                lsp_trace("Creating offline executor service");
+                core::Executor *off_exec    = new core::Executor(NULL);
+                if (off_exec == NULL)
+                    return NULL;
+
+                off_exec->set_offline_mode(true);
+
+                return pExecutor = off_exec;
+            }
+        #endif /* LSP_DEBUG */
+
             lsp_trace("Creating native executor service");
             ipc::NativeExecutor *exec = new ipc::NativeExecutor();
             if (exec == NULL)
@@ -1005,6 +1031,7 @@ namespace lsp
                 delete exec;
                 return NULL;
             }
+
             return pExecutor = exec;
         }
 

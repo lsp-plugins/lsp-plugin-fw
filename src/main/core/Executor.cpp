@@ -68,15 +68,15 @@ namespace lsp
 
         bool Executor::submit(ipc::ITask *task)
         {
-            if (pExecutor == NULL)
-                return false;
-
             // Immediately execute task in offline mode
             if (bOffline)
             {
                 run_task(task);
                 return true;
             }
+
+            if (pExecutor == NULL)
+                return false;
 
             // Try to submit task
             atomic_add(&nActiveTasks, 1);
