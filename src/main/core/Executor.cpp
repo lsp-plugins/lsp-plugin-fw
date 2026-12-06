@@ -88,7 +88,7 @@ namespace lsp
             set_executor(task, NULL);
             atomic_add(&nActiveTasks, -1);
 
-            return true;
+            return false;
         }
 
         void Executor::shutdown()

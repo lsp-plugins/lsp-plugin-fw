@@ -35,9 +35,11 @@ namespace lsp
     {
         Factory::Factory()
         {
-            nReferences = 1;
-            pLoader     = NULL;
-            pManifest   = NULL;
+            nReferences     = 1;
+            nRefExecutor    = 0;
+            pExecutor       = NULL;
+            pLoader         = NULL;
+            pManifest       = NULL;
 
             generate_descriptors();
         }
