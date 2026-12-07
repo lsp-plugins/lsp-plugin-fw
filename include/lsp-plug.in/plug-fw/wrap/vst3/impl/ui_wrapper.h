@@ -879,30 +879,29 @@ namespace lsp
         {
             lsp_trace("sender = %p, ptr = %p, data = %p", sender, ptr, data);
 
-// GitHub issue #666: this code seems to be not needed for VST3 wrapper
-//            UIWrapper *self     = static_cast<UIWrapper *>(ptr);
-//            if (self->bSizing)
-//                return STATUS_OK;
-//
-//            lsp_trace("sender = %p, ptr = %p, data = %p", sender, ptr, data);
-//            self->bSizing       = true;
-//            lsp_finally { self->bSizing = false; };
-//
-//            tk::Window *wnd     = self->window();
-//            if ((wnd == NULL) || (!wnd->visibility()->get()))
-//            {
-//                lsp_trace("(wnd == NULL) || (!wnd->visibility()->get())");
-//                return STATUS_OK;
-//            }
-//
-//            ws::rectangle_t rr;
-//            if (wnd->get_screen_rectangle(&rr) != STATUS_OK)
-//            {
-//                lsp_trace("wnd->get_screen_rectangle(&rr) != STATUS_OK");
-//                return STATUS_OK;
-//            }
-//
-//            self->query_resize(&rr);
+        #ifdef PLATFORM_MACOSX
+            // On MacOS the plugin view is an NSView inside of the host's view, and the
+            // host does not track its size: the only way to make the host window follow
+            // a plugin-initiated resize (scaling, layout changes) is IPlugFrame::resizeView.
+            // On X11 the host follows the size of the embedded window by itself, and the
+            // request breaks shrinking of the window (GitHub issue #666).
+            UIWrapper *self     = static_cast<UIWrapper *>(ptr);
+            if (self->bSizing)
+                return STATUS_OK;
+
+            self->bSizing       = true;
+            lsp_finally { self->bSizing = false; };
+
+            tk::Window *wnd     = self->window();
+            if ((wnd == NULL) || (!wnd->visibility()->get()))
+                return STATUS_OK;
+
+            ws::rectangle_t rr;
+            if (wnd->get_screen_rectangle(&rr) != STATUS_OK)
+                return STATUS_OK;
+
+            self->query_resize(&rr);
+        #endif /* PLATFORM_MACOSX */
 
             return STATUS_OK;
         }
