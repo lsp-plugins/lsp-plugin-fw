@@ -47,6 +47,7 @@ namespace lsp
                 standalone::Wrapper            *pWrapper;
 
                 atomic_t                        nPosition;          // Position counter
+                ws::timestamp_t                 nLastSync;          // Time of the last DSP -> UI transfer
                 const core::AudioBackendInfo   *pConnBackend;       // Currently used audio backend
                 bool                            bConnConnected;     // Audio backend is connected
                 tk::Label                      *pConnStatus;        // Audio backend connection status
@@ -82,6 +83,7 @@ namespace lsp
             protected:
                 static status_t                     slot_ui_hide(tk::Widget *sender, void *ptr, void *data);
                 static status_t                     slot_ui_show(tk::Widget *sender, void *ptr, void *data);
+                static status_t                     slot_display_idle(tk::Widget *sender, void *ptr, void *data);
 
             public: // ui::IWrapper
                 virtual core::KVTStorage           *kvt_lock() override;
