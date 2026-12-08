@@ -85,6 +85,11 @@ namespace lsp
                  */
                 virtual ipc::IExecutor         *executor();
 
+                /**
+                 * Check that host provides inline display feature
+                 */
+                virtual bool                    has_inline_display() const;
+
                 /** Query for inline display drawing
                  *
                  */

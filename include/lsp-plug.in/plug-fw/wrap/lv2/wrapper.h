@@ -230,6 +230,7 @@ namespace lsp
                 virtual bool                    kvt_release() override;
                 virtual void                    state_changed() override;
                 virtual const meta::package_t  *package() const override;
+                virtual bool                    has_inline_display() const override;
                 virtual void                    query_display_draw() override;
                 virtual void                    request_settings_update() override;
                 virtual meta::plugin_format_t   plugin_format() const override;

@@ -2610,6 +2610,11 @@ namespace lsp
             change_state_atomic(SM_SYNC, SM_CHANGED);
         }
 
+        bool Wrapper::has_inline_display() const
+        {
+            return (pExt != NULL) && (pExt->iDisplay != NULL);
+        }
+
         void Wrapper::query_display_draw()
         {
             bQueueDraw = true;
