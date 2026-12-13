@@ -28,6 +28,7 @@
 
 #define BACKEND_STATUS_OFF          "PluginWindow::StatusBar::Label::FAIL"
 #define BACKEND_STATUS_ON           "PluginWindow::StatusBar::Label::OK"
+#define SYNC_STALL_INTERVAL         40      /* Same as the PluginLoop period, in milliseconds */
 
 namespace lsp
 {
@@ -39,6 +40,7 @@ namespace lsp
             pWrapper            = wrapper;
 
             nPosition           = 0;
+            nLastSync           = 0;
             pConnBackend        = NULL;
             bConnConnected      = false;
             pConnStatus         = NULL;
@@ -80,6 +82,9 @@ namespace lsp
             // Initialize parent
             if ((res = IWrapper::init(root_widget)) != STATUS_OK)
                 return res;
+
+            // Bind the display idle handler
+            pDisplay->slots()->bind(tk::SLOT_IDLE, slot_display_idle, this);
 
             // Initialize the UI
             if ((res = pUI->init(this)) != STATUS_OK)
@@ -373,6 +378,8 @@ namespace lsp
 
         bool UIWrapper::sync(ws::timestamp_t ts)
         {
+            nLastSync       = ts;
+
             // Initialize DSP state
             dsp::context_t ctx;
             dsp::start(&ctx);
@@ -474,6 +481,24 @@ namespace lsp
             UIWrapper *_this = static_cast<UIWrapper *>(ptr);
             if (_this->pWrapper != NULL)
                 _this->pWrapper->set_ui_active(true);
+            return STATUS_OK;
+        }
+
+        status_t UIWrapper::slot_display_idle(tk::Widget *sender, void *ptr, void *data)
+        {
+            // Normally the DSP -> UI transfer is driven by the PluginLoop. But the loop
+            // can be blocked by the window system while the display still runs its own
+            // iterations: for example, on MacOS AppKit runs a nested event tracking loop
+            // for the whole duration of the window resize. Take over the transfer if the
+            // loop did not perform it for longer than its period, so the UI stays alive.
+            UIWrapper *_this = static_cast<UIWrapper *>(ptr);
+            if ((_this->pWrapper == NULL) || (!_this->pWrapper->connected()))
+                return STATUS_OK;
+
+            const ws::timestamp_t ts = system::get_time_millis();
+            if ((ts - _this->nLastSync) >= SYNC_STALL_INTERVAL)
+                _this->sync(ts);
+
             return STATUS_OK;
         }
 
