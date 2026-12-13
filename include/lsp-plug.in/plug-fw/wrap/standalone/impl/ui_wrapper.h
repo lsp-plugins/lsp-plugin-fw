@@ -470,17 +470,17 @@ namespace lsp
 
         status_t UIWrapper::slot_ui_hide(tk::Widget *sender, void *ptr, void *data)
         {
-            UIWrapper *_this = static_cast<UIWrapper *>(ptr);
-            if (_this->pWrapper != NULL)
-                _this->pWrapper->set_ui_active(false);
+            UIWrapper * const self = static_cast<UIWrapper *>(ptr);
+            if (self->pWrapper != NULL)
+                self->pWrapper->set_ui_active(false);
             return STATUS_OK;
         }
 
         status_t UIWrapper::slot_ui_show(tk::Widget *sender, void *ptr, void *data)
         {
-            UIWrapper *_this = static_cast<UIWrapper *>(ptr);
-            if (_this->pWrapper != NULL)
-                _this->pWrapper->set_ui_active(true);
+            UIWrapper * const self = static_cast<UIWrapper *>(ptr);
+            if (self->pWrapper != NULL)
+                self->pWrapper->set_ui_active(true);
             return STATUS_OK;
         }
 
@@ -491,13 +491,13 @@ namespace lsp
             // iterations: for example, on MacOS AppKit runs a nested event tracking loop
             // for the whole duration of the window resize. Take over the transfer if the
             // loop did not perform it for longer than its period, so the UI stays alive.
-            UIWrapper *_this = static_cast<UIWrapper *>(ptr);
-            if ((_this->pWrapper == NULL) || (!_this->pWrapper->connected()))
+            UIWrapper * const self = static_cast<UIWrapper *>(ptr);
+            if ((self->pWrapper == NULL) || (!self->pWrapper->connected()))
                 return STATUS_OK;
 
             const ws::timestamp_t ts = system::get_time_millis();
-            if ((ts - _this->nLastSync) >= SYNC_STALL_INTERVAL)
-                _this->sync(ts);
+            if ((ts - self->nLastSync) >= SYNC_STALL_INTERVAL)
+                self->sync(ts);
 
             return STATUS_OK;
         }

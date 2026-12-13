@@ -7,6 +7,8 @@
 * Fixed invalid VST3 legacy plugin identifier generation in moduleinfo.json.
 * Fixed crash of VST3 plugins on setState when no setupProcessing was called.
 * Fixed VST3 window sizing on MacOS (contributed by lltwist @ github).
+* Added UI refresh on display idle to prevent UI blocking by some window subsystems
+  (contributed by lltwist @ github).
 * Heavy offline tasks like file loads/stores are immediately executed for
   VST2, VST3 and CLAP plugin formats when the plugin is configured in offline
   processing mode.
