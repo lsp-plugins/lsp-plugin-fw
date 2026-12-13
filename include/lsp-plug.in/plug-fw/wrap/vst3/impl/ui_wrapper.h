@@ -885,14 +885,14 @@ namespace lsp
             // a plugin-initiated resize (scaling, layout changes) is IPlugFrame::resizeView.
             // On X11 the host follows the size of the embedded window by itself, and the
             // request breaks shrinking of the window (GitHub issue #666).
-            UIWrapper *self     = static_cast<UIWrapper *>(ptr);
+            UIWrapper * const self      = static_cast<UIWrapper *>(ptr);
             if (self->bSizing)
                 return STATUS_OK;
 
-            self->bSizing       = true;
+            self->bSizing               = true;
             lsp_finally { self->bSizing = false; };
 
-            tk::Window *wnd     = self->window();
+            tk::Window * const wnd      = self->window();
             if ((wnd == NULL) || (!wnd->visibility()->get()))
                 return STATUS_OK;
 
