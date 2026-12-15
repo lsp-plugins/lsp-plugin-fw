@@ -1232,6 +1232,8 @@ namespace lsp
             status_t res;
             const core::kvt_param_t *p = NULL;
 
+            lsp_trace("saving KVT parameters");
+
             // Read the whole KVT storage
             core::KVTIterator *it = kvt->enum_all();
             while (it->next() == STATUS_OK)
@@ -1356,13 +1358,6 @@ namespace lsp
                 }
             }
 
-            // Write special variables
-            if ((res = serialize_preset_state(os)) != STATUS_OK)
-            {
-                lsp_warn("Error serializing preset state, error=%d", int(res));
-                return res;
-            }
-
             // Save state of all KVT parameters
             if (sKVTMutex.lock())
             {
@@ -1371,6 +1366,17 @@ namespace lsp
                 if (res != STATUS_OK)
                     lsp_trace("Failed saving KVT parameters");
                 sKVT.gc();
+            }
+            else
+            {
+                lsp_trace("Failed to lock KVT mutex");
+            }
+
+            // Write special variables
+            if ((res = serialize_preset_state(os)) != STATUS_OK)
+            {
+                lsp_warn("Error serializing preset state, error=%d", int(res));
+                return res;
             }
 
             return res;
@@ -1703,9 +1709,6 @@ namespace lsp
                     return Steinberg::kInternalError;
             }
 
-            if (pKVTDispatcher != NULL)
-                pKVTDispatcher->connect_client();
-
             return Steinberg::kResultOk;
         }
 
@@ -1724,8 +1727,6 @@ namespace lsp
 
             // Reset the peer connection
             safe_release(pPeerConnection);
-            if (pKVTDispatcher != NULL)
-                pKVTDispatcher->disconnect_client();
 
             return Steinberg::kResultOk;
         }
@@ -3146,10 +3147,14 @@ namespace lsp
             {
                 atomic_add(&nUICounterReq, 1);
                 request_preset_state();
+                if (pKVTDispatcher != NULL)
+                    pKVTDispatcher->connect_client();
             }
             else if (!strcmp(message_id, vst3::ID_MSG_DEACTIVATE_UI))
             {
                 atomic_add(&nUICounterReq, -1);
+                if (pKVTDispatcher != NULL)
+                    pKVTDispatcher->disconnect_client();
             }
             else if (!strcmp(message_id, vst3::ID_MSG_DUMP_STATE))
             {
