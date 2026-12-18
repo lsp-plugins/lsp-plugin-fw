@@ -2,6 +2,9 @@
 * RECENT CHANGES
 *******************************************************************************
 
+=== 1.0.43 ===
+
+
 === 1.0.42 ===
 * Fixed linkage of launcher application when test mode is enabled.
 * Fixed invalid VST3 legacy plugin identifier generation in moduleinfo.json.
