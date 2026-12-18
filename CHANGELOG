@@ -12,6 +12,7 @@
 * Heavy offline tasks like file loads/stores are immediately executed for
   VST2, VST3 and CLAP plugin formats when the plugin is configured in offline
   processing mode.
+* Updated module versions in dependencies.
 
 === 1.0.41 ===
 * Fixed recent VST3 sizing issues in new Ardour 8.9 version.
