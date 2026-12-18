@@ -888,7 +888,13 @@ namespace lsp
                 case effShellGetNextPlugin:
 
                 case effStartProcess:
+                    w->start_process();
+                    break;
+
                 case effStopProcess:
+                    w->stop_process();
+                    break;
+
                 case effSetTotalSampleToProcess:
                 case effSetPanLaw:
 

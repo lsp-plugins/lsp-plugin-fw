@@ -1,6 +1,6 @@
 /*
- * Copyright (C) 2025 Linux Studio Plugins Project <https://lsp-plug.in/>
- *           (C) 2025 Vladimir Sadovnikov <sadko4u@gmail.com>
+ * Copyright (C) 2026 Linux Studio Plugins Project <https://lsp-plug.in/>
+ *           (C) 2026 Vladimir Sadovnikov <sadko4u@gmail.com>
  *
  * This file is part of lsp-plugin-fw
  * Created on: 5 июл. 2021 г.
@@ -110,7 +110,7 @@ namespace lsp
 
         void Fader::set(ui::UIContext *ctx, const char *name, const char *value)
         {
-            tk::Fader *fdr = tk::widget_cast<tk::Fader>(wWidget);
+            tk::Fader * const fdr = tk::widget_cast<tk::Fader>(wWidget);
             if (fdr != NULL)
             {
                 bind_port(&pPort, "id", name, value);
@@ -162,10 +162,14 @@ namespace lsp
                 else if (set_value(&fBalance, "balance", name, value))
                     nFlags     |= FF_BAL_SET;
 
-                set_value(&fAStep, "astep", name, value);
-                set_value(&fAStep, "step.accel", name, value);
-                set_value(&fDStep, "dstep", name, value);
-                set_value(&fDStep, "step.decel", name, value);
+                if (set_value(&fAStep, "astep", name, value))
+                    nFlags     |= FF_ASTEP;
+                if (set_value(&fAStep, "step.accel", name, value))
+                    nFlags     |= FF_ASTEP;
+                if (set_value(&fDStep, "dstep", name, value))
+                    nFlags     |= FF_DSTEP;
+                if (set_value(&fDStep, "step.decel", name, value))
+                    nFlags     |= FF_DSTEP;
 
                 bool log = false;
                 if (set_value(&log, "log", name, value))
@@ -237,7 +241,7 @@ namespace lsp
 
         void Fader::submit_value()
         {
-            tk::Fader *fdr = tk::widget_cast<tk::Fader>(wWidget);
+            tk::Fader * const fdr = tk::widget_cast<tk::Fader>(wWidget);
             if (fdr == NULL)
                 return;
 
@@ -283,7 +287,7 @@ namespace lsp
 
         void Fader::set_default_value()
         {
-            tk::Fader *fdr = tk::widget_cast<tk::Fader>(wWidget);
+            tk::Fader * const fdr = tk::widget_cast<tk::Fader>(wWidget);
             if (fdr == NULL)
                 return;
 
@@ -324,7 +328,7 @@ namespace lsp
         void Fader::commit_value(size_t flags)
         {
             // Ensure that widget is set
-            tk::Fader *fdr = tk::widget_cast<tk::Fader>(wWidget);
+            tk::Fader * const fdr = tk::widget_cast<tk::Fader>(wWidget);
             if (fdr == NULL)
                 return;
 
@@ -441,13 +445,20 @@ namespace lsp
                 fdr->value()->set_max(max);
             if (flags & FF_VALUE)
                 fdr->value()->set((flags & FF_DFL) ? fDefaultValue : value);
+            if (nFlags & FF_STEP)
+                step            = fStep;
             fdr->step()->set(step);
             fdr->balance()->set(balance);
+
+            if (nFlags & FF_ASTEP)
+                fdr->step()->set_accel(fAStep);
+            if (nFlags & FF_DSTEP)
+                fdr->step()->set_decel(fDStep);
         }
 
         status_t Fader::slot_change(tk::Widget *sender, void *ptr, void *data)
         {
-            ctl::Fader *self    = static_cast<ctl::Fader *>(ptr);
+            ctl::Fader * const self     = static_cast<ctl::Fader *>(ptr);
             if (self != NULL)
                 self->submit_value();
             return STATUS_OK;
@@ -455,7 +466,7 @@ namespace lsp
 
         status_t Fader::slot_begin_edit(tk::Widget *sender, void *ptr, void *data)
         {
-            ctl::Fader *self    = static_cast<ctl::Fader *>(ptr);
+            ctl::Fader * const self     = static_cast<ctl::Fader *>(ptr);
             if ((self != NULL) && (self->pPort != NULL))
                 self->pPort->begin_edit();
             return STATUS_OK;
@@ -463,7 +474,7 @@ namespace lsp
 
         status_t Fader::slot_end_edit(tk::Widget *sender, void *ptr, void *data)
         {
-            ctl::Fader *self    = static_cast<ctl::Fader *>(ptr);
+            ctl::Fader * const self     = static_cast<ctl::Fader *>(ptr);
             if ((self != NULL) && (self->pPort != NULL))
                 self->pPort->end_edit();
             return STATUS_OK;
@@ -471,7 +482,7 @@ namespace lsp
 
         status_t Fader::slot_dbl_click(tk::Widget *sender, void *ptr, void *data)
         {
-            ctl::Fader *self    = static_cast<ctl::Fader *>(ptr);
+            ctl::Fader * const self     = static_cast<ctl::Fader *>(ptr);
             if (self != NULL)
                 self->set_default_value();
             return STATUS_OK;

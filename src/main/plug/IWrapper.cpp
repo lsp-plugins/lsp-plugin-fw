@@ -59,6 +59,11 @@ namespace lsp
             return NULL;
         }
 
+        bool IWrapper::has_inline_display() const
+        {
+            return false;
+        }
+
         void IWrapper::query_display_draw()
         {
         }

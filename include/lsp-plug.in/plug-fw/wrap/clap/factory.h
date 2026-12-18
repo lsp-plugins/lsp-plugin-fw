@@ -27,6 +27,7 @@
 #include <lsp-plug.in/common/atomic.h>
 #include <lsp-plug.in/common/status.h>
 #include <lsp-plug.in/common/types.h>
+#include <lsp-plug.in/ipc/Mutex.h>
 #include <lsp-plug.in/lltl/darray.h>
 #include <lsp-plug.in/plug-fw/core/CatalogManager.h>
 #include <lsp-plug.in/plug-fw/core/ICatalogFactory.h>
@@ -45,6 +46,9 @@ namespace lsp
         {
             private:
                 atomic_t                    nReferences;
+                uatomic_t                   nRefExecutor;       // Number of references to the executor
+                ipc::IExecutor             *pExecutor;          // Offline task executor
+                ipc::Mutex                  sMutex;             // Mutex for managing factory state
                 lltl::darray<clap_plugin_descriptor_t> vDescriptors;
                 resource::ILoader          *pLoader;
                 meta::package_t            *pManifest;
@@ -79,6 +83,9 @@ namespace lsp
             public:
                 const meta::package_t      *manifest() const;
                 resource::ILoader          *resources();
+
+                ipc::IExecutor             *acquire_executor();
+                void                        release_executor();
 
                 size_t                      descriptors_count() const;
                 const clap_plugin_descriptor_t *descriptor(size_t index) const;

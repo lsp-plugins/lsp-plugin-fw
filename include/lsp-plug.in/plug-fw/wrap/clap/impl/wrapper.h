@@ -90,9 +90,10 @@ namespace lsp
             // Shutdown and delete executor if exists
             if (pExecutor != NULL)
             {
+                lsp_finally { pFactory->release_executor(); };
                 pExecutor->shutdown();
                 delete pExecutor;
-                pExecutor   = NULL;
+                pExecutor       = NULL;
             }
 
             // Destroy sample player
@@ -2185,20 +2186,21 @@ namespace lsp
 
         ipc::IExecutor *Wrapper::executor()
         {
-            lsp_trace("executor = %p", reinterpret_cast<void *>(pExecutor));
             if (pExecutor != NULL)
                 return pExecutor;
 
-            lsp_trace("Creating native executor service");
-            ipc::NativeExecutor *exec = new ipc::NativeExecutor();
-            if (exec == NULL)
-                return NULL;
-            if (exec->start() != STATUS_OK)
+            // Acquire executor from the factory
+            lsp_trace("Creating executor service");
+            ipc::IExecutor * const executor = pFactory->acquire_executor();
+            if (executor != NULL)
             {
-                delete exec;
-                return NULL;
+                // Create wrapper around native executor
+                pExecutor           = new core::Executor(executor);
+                if (pExecutor == NULL)
+                    pFactory->release_executor();
             }
-            return pExecutor = exec;
+
+            return pExecutor;
         }
 
         core::KVTStorage *Wrapper::kvt_lock()
@@ -2372,6 +2374,14 @@ namespace lsp
                 return res;
 
             return write_preset_state(os, &state);
+        }
+
+        bool Wrapper::set_offline(bool offline)
+        {
+            if (pExecutor != NULL)
+                pExecutor->set_offline_mode(offline);
+
+            return true;
         }
 
     } /* namespace clap */

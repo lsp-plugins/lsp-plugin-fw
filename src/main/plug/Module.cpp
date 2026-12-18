@@ -32,7 +32,7 @@ namespace lsp
 
             pMetadata       = meta;
             pWrapper        = NULL;
-            fSampleRate     = -1;
+            fSampleRate     = 0;
             nLatency        = 0;
             nTailSize       = 0;
             bActivated      = false;

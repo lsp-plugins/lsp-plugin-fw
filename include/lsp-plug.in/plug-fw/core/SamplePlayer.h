@@ -68,6 +68,7 @@ namespace lsp
             private:
                 const meta::plugin_t   *pMetadata;
                 plug::IWrapper         *pWrapper;
+                ipc::IExecutor         *pExecutor;
                 LoadTask                sLoadTask;
                 GCTask                  sGCTask;
 

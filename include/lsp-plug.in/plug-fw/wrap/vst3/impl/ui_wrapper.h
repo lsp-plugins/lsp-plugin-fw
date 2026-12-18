@@ -372,7 +372,7 @@ namespace lsp
             {
                 sync = 0;
 
-                core::KVTIterator *it = kvt->enum_tx_pending();
+                core::KVTIterator * const it = kvt->enum_tx_pending();
                 while (it->next() == STATUS_OK)
                 {
                     kvt_name = it->name();
@@ -390,27 +390,7 @@ namespace lsp
                 }
             } while (sync > 0);
 
-            // Synchronize UI -> DSP transfer
-            #ifdef LSP_DEBUG
-            {
-                core::KVTIterator *it = kvt->enum_rx_pending();
-                while (it->next() == STATUS_OK)
-                {
-                    kvt_name = it->name();
-                    if (kvt_name == NULL)
-                        break;
-                    status_t res = it->get(&kvt_value);
-                    if (res != STATUS_OK)
-                        break;
-                    if ((res = it->commit(core::KVT_RX)) != STATUS_OK)
-                        break;
-
-                    kvt_dump_parameter("RX kvt param (UI->DSP): %s = ", kvt_value, kvt_name);
-                }
-            }
-            #else
-                kvt->commit_all(core::KVT_RX);  // Just clear all RX queue for non-debug version
-            #endif /* LSP_DEBUG */
+            // The UI -> DSP synchronization is performed inside of the Controller.
         }
 
         void UIWrapper::main_iteration()
@@ -426,7 +406,7 @@ namespace lsp
                 listeners.add(vPlayListeners);
                 for (size_t i=0; i<vPlayListeners.size(); ++i)
                 {
-                    ui::IPlayListener *listener = vPlayListeners.uget(i);
+                    ui::IPlayListener * const listener = vPlayListeners.uget(i);
                     if (listener != NULL)
                         listener->play_position_update(nPlayPosition, nPlayLength);
                 }
@@ -436,12 +416,16 @@ namespace lsp
             }
 
             // Transmit KVT state
-            core::KVTStorage *kvt = kvt_trylock();
+            core::KVTStorage * const kvt = kvt_trylock();
             if (kvt != NULL)
             {
+                lsp_finally { kvt_release(); };
                 sync_kvt_state(kvt);
                 kvt->gc();
-                kvt_release();
+            }
+            else
+            {
+                lsp_trace("failed to try_lock KVT");
             }
 
             // Call for parent
@@ -879,30 +863,29 @@ namespace lsp
         {
             lsp_trace("sender = %p, ptr = %p, data = %p", sender, ptr, data);
 
-// GitHub issue #666: this code seems to be not needed for VST3 wrapper
-//            UIWrapper *self     = static_cast<UIWrapper *>(ptr);
-//            if (self->bSizing)
-//                return STATUS_OK;
-//
-//            lsp_trace("sender = %p, ptr = %p, data = %p", sender, ptr, data);
-//            self->bSizing       = true;
-//            lsp_finally { self->bSizing = false; };
-//
-//            tk::Window *wnd     = self->window();
-//            if ((wnd == NULL) || (!wnd->visibility()->get()))
-//            {
-//                lsp_trace("(wnd == NULL) || (!wnd->visibility()->get())");
-//                return STATUS_OK;
-//            }
-//
-//            ws::rectangle_t rr;
-//            if (wnd->get_screen_rectangle(&rr) != STATUS_OK)
-//            {
-//                lsp_trace("wnd->get_screen_rectangle(&rr) != STATUS_OK");
-//                return STATUS_OK;
-//            }
-//
-//            self->query_resize(&rr);
+        #ifdef PLATFORM_MACOSX
+            // On MacOS the plugin view is an NSView inside of the host's view, and the
+            // host does not track its size: the only way to make the host window follow
+            // a plugin-initiated resize (scaling, layout changes) is IPlugFrame::resizeView.
+            // On X11 the host follows the size of the embedded window by itself, and the
+            // request breaks shrinking of the window (GitHub issue #666).
+            UIWrapper * const self      = static_cast<UIWrapper *>(ptr);
+            if (self->bSizing)
+                return STATUS_OK;
+
+            self->bSizing               = true;
+            lsp_finally { self->bSizing = false; };
+
+            tk::Window * const wnd      = self->window();
+            if ((wnd == NULL) || (!wnd->visibility()->get()))
+                return STATUS_OK;
+
+            ws::rectangle_t rr;
+            if (wnd->get_screen_rectangle(&rr) != STATUS_OK)
+                return STATUS_OK;
+
+            self->query_resize(&rr);
+        #endif /* PLATFORM_MACOSX */
 
             return STATUS_OK;
         }
@@ -928,7 +911,7 @@ namespace lsp
         status_t UIWrapper::slot_display_idle(tk::Widget *sender, void *ptr, void *data)
         {
 //            lsp_trace("sender = %p, ptr = %p, data = %p", sender, ptr, data);
-            UIWrapper *self = static_cast<UIWrapper *>(ptr);
+            UIWrapper * const self = static_cast<UIWrapper *>(ptr);
             if (self != NULL)
                 self->main_iteration();
 

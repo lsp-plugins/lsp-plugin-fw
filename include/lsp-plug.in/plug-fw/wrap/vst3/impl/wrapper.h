@@ -850,19 +850,6 @@ namespace lsp
             // Show quirks
             log_host_quirks(nHostQuirks);
 
-            lsp_trace("Creating executor service");
-            ipc::IExecutor *executor    = pFactory->acquire_executor();
-            if (executor != NULL)
-            {
-                // Create wrapper around native executor
-                pExecutor           = new vst3::Executor(executor);
-                if (pExecutor == NULL)
-                {
-                    pFactory->release_executor();
-                    return Steinberg::kInternalError;
-                }
-            }
-
             // Obtain plugin metadata
             const meta::plugin_t *meta = (pPlugin != NULL) ? pPlugin->metadata() : NULL;
             if (meta == NULL)
@@ -1245,6 +1232,8 @@ namespace lsp
             status_t res;
             const core::kvt_param_t *p = NULL;
 
+            lsp_trace("saving KVT parameters");
+
             // Read the whole KVT storage
             core::KVTIterator *it = kvt->enum_all();
             while (it->next() == STATUS_OK)
@@ -1369,13 +1358,6 @@ namespace lsp
                 }
             }
 
-            // Write special variables
-            if ((res = serialize_preset_state(os)) != STATUS_OK)
-            {
-                lsp_warn("Error serializing preset state, error=%d", int(res));
-                return res;
-            }
-
             // Save state of all KVT parameters
             if (sKVTMutex.lock())
             {
@@ -1384,6 +1366,17 @@ namespace lsp
                 if (res != STATUS_OK)
                     lsp_trace("Failed saving KVT parameters");
                 sKVT.gc();
+            }
+            else
+            {
+                lsp_trace("Failed to lock KVT mutex");
+            }
+
+            // Write special variables
+            if ((res = serialize_preset_state(os)) != STATUS_OK)
+            {
+                lsp_warn("Error serializing preset state, error=%d", int(res));
+                return res;
             }
 
             return res;
@@ -1652,8 +1645,12 @@ namespace lsp
 
                 // Update settings: workaround for some hosts like Renoise that do not call process() for plugins
                 // after their instantiation.
-                if (check_parameters_updated())
-                    apply_settings_update();
+                if (pPlugin->sample_rate() != 0)
+                {
+                    // We can update settings only when the sample rate is defined (setupProcessing is called).
+                    if (check_parameters_updated())
+                        apply_settings_update();
+                }
             }
 
             return (res == STATUS_OK) ? Steinberg::kResultOk : Steinberg::kInternalError;
@@ -1712,9 +1709,6 @@ namespace lsp
                     return Steinberg::kInternalError;
             }
 
-            if (pKVTDispatcher != NULL)
-                pKVTDispatcher->connect_client();
-
             return Steinberg::kResultOk;
         }
 
@@ -1733,8 +1727,6 @@ namespace lsp
 
             // Reset the peer connection
             safe_release(pPeerConnection);
-            if (pKVTDispatcher != NULL)
-                pKVTDispatcher->disconnect_client();
 
             return Steinberg::kResultOk;
         }
@@ -1872,8 +1864,15 @@ namespace lsp
             {
                 case Steinberg::Vst::kRealtime:
                 case Steinberg::Vst::kPrefetch:
-                case Steinberg::Vst::kOffline:
+                    if (pExecutor != NULL)
+                        pExecutor->set_offline_mode(false);
                     break;
+
+                case Steinberg::Vst::kOffline:
+                    if (pExecutor != NULL)
+                        pExecutor->set_offline_mode(true);
+                    break;
+
                 default:
                     return Steinberg::kInvalidArgument;
             }
@@ -1934,6 +1933,11 @@ namespace lsp
                     continue;
                 port->setup(setup.maxSamplesPerBlock);
             }
+
+            // Update settings: workaround for some hosts like Renoise that do not call process() for plugins
+            // after their instantiation.
+            if (check_parameters_updated())
+                apply_settings_update();
 
             return Steinberg::kResultOk;
         }
@@ -2905,6 +2909,20 @@ namespace lsp
 
         ipc::IExecutor *Wrapper::executor()
         {
+            if (pExecutor != NULL)
+                return pExecutor;
+
+            // Acquire executor from the factory
+            lsp_trace("Creating executor service");
+            ipc::IExecutor * const executor = pFactory->acquire_executor();
+            if (executor != NULL)
+            {
+                // Create wrapper around native executor
+                pExecutor           = new core::Executor(executor);
+                if (pExecutor == NULL)
+                    pFactory->release_executor();
+            }
+
             return pExecutor;
         }
 
@@ -3129,10 +3147,14 @@ namespace lsp
             {
                 atomic_add(&nUICounterReq, 1);
                 request_preset_state();
+                if (pKVTDispatcher != NULL)
+                    pKVTDispatcher->connect_client();
             }
             else if (!strcmp(message_id, vst3::ID_MSG_DEACTIVATE_UI))
             {
                 atomic_add(&nUICounterReq, -1);
+                if (pKVTDispatcher != NULL)
+                    pKVTDispatcher->disconnect_client();
             }
             else if (!strcmp(message_id, vst3::ID_MSG_DUMP_STATE))
             {

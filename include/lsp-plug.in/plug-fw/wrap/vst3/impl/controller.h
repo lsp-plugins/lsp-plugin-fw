@@ -2167,7 +2167,7 @@ namespace lsp
 
         void Controller::send_kvt_state()
         {
-            core::KVTIterator *iter = sKVT.enum_rx_pending();
+            core::KVTIterator * const iter = sKVT.enum_rx_pending();
             if (iter == NULL)
                 return;
 

@@ -1,9 +1,9 @@
 /*
- * Copyright (C) 2024 Linux Studio Plugins Project <https://lsp-plug.in/>
- *           (C) 2024 Vladimir Sadovnikov <sadko4u@gmail.com>
+ * Copyright (C) 2026 Linux Studio Plugins Project <https://lsp-plug.in/>
+ *           (C) 2026 Vladimir Sadovnikov <sadko4u@gmail.com>
  *
  * This file is part of lsp-plugin-fw
- * Created on: 14 янв. 2024 г.
+ * Created on: 3 дек. 2026 г.
  *
  * lsp-plugin-fw is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Lesser General Public License as published by
@@ -19,8 +19,8 @@
  * along with lsp-plugin-fw. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef LSP_PLUG_IN_PLUG_FW_WRAP_VST3_EXECUTOR_H_
-#define LSP_PLUG_IN_PLUG_FW_WRAP_VST3_EXECUTOR_H_
+#ifndef LSP_PLUG_IN_PLUG_FW_CORE_EXECUTOR_H_
+#define LSP_PLUG_IN_PLUG_FW_CORE_EXECUTOR_H_
 
 #include <lsp-plug.in/plug-fw/version.h>
 
@@ -29,19 +29,23 @@
 
 namespace lsp
 {
-    namespace vst3
+    namespace core
     {
         /**
-         * Executor service used for running LV2 offline tasks
+         * Executor service used for running offline tasks.
+         * Works as a client to factory's executor.
+         * Allows to switch between online (realtime) and offline modes.
+         * Executes tasks immediately for offline mode.
          */
         class Executor: public ipc::IExecutor
         {
             private:
-                friend class TaskQueue;
-
-            private:
                 ipc::IExecutor             *pExecutor;
                 atomic_t                    nActiveTasks;
+                bool                        bOffline;
+
+            private:
+                void                        wait_for_active_tasks();
 
             public:
                 Executor(ipc::IExecutor *executor);
@@ -52,15 +56,26 @@ namespace lsp
                 Executor & operator = (const Executor &) = delete;
                 Executor & operator = (Executor &&) = delete;
 
+            public:
+                /**
+                 * Set offline mode for the executor
+                 * @param offline offline mode
+                 * @return previous state of the offline mode
+                 */
+                bool                        set_offline_mode(bool offline);
+                inline bool                 is_offline_mode(bool offline) const     { return bOffline; }
+
             protected:
-                virtual void task_finished(ipc::ITask *task) override;
+                virtual void                task_finished(ipc::ITask *task) override;
 
             public:
-                virtual bool submit(ipc::ITask *task) override;
-                virtual void shutdown() override;
+                virtual bool                submit(ipc::ITask *task) override;
+                virtual void                shutdown() override;
         };
 
-    } /* namespace vst3 */
+    } /* namespace core */
 } /* namespace lsp */
 
-#endif /* LSP_PLUG_IN_PLUG_FW_WRAP_VST3_EXECUTOR_H_ */
+
+
+#endif /* LSP_PLUG_IN_PLUG_FW_CORE_EXECUTOR_H_ */
