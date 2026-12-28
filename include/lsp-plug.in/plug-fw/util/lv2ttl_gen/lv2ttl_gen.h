@@ -72,6 +72,7 @@ namespace lsp
             REQ_OSC_IN      = 1 << 11,
             REQ_OSC_OUT     = 1 << 12,
             REQ_MAP_PATH    = 1 << 13,
+            REQ_MIDNAM      = 1 << 14,
 
             REQ_STRING_MASK = REQ_PATCH | REQ_STATE | REQ_PATCH_WR,
             REQ_PATH_MASK   = REQ_PATCH | REQ_STATE | REQ_MAP_PATH | REQ_WORKER | REQ_PATCH_WR,

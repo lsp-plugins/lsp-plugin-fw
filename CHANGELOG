@@ -3,6 +3,8 @@
 *******************************************************************************
 
 === 1.0.43 ===
+* Added possibility for plugins to provide names of MIDI notes to the host.
+* Implemented support of LV2 MIDNAM extension for plugins that provide names of MIDI notes.
 
 
 === 1.0.42 ===

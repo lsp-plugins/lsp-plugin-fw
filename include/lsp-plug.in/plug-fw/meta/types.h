@@ -285,6 +285,7 @@ namespace lsp
             E_DUMP_STATE            = 1 << 4,   // Support of internal state dump
             E_FILE_PREVIEW          = 1 << 5,   // Support of file listen preview
             E_SHM_TRACKING          = 1 << 6,   // Support of shared memory segments enumeration and tracking
+            E_NOTE_NAMES            = 1 << 7,   // Plugin provides names for MIDI notes
         };
 
         enum port_group_type_t

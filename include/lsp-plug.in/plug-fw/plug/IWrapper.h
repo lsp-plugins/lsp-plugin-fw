@@ -95,6 +95,13 @@ namespace lsp
                  */
                 virtual void                    query_display_draw();
 
+                /**
+                 * Notify the host that names of MIDI notes provided by the plugin have changed.
+                 * RT-safe, can be called from any thread. Does nothing if plugin format or host
+                 * does not support names of MIDI notes.
+                 */
+                virtual void                    query_note_names_update();
+
                 /** Get current time position
                  *
                  * @return current time position

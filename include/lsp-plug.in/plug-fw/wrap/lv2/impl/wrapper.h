@@ -88,6 +88,7 @@ namespace lsp
             fSampleRate     = DEFAULT_SAMPLE_RATE;
             pOscPacket      = reinterpret_cast<uint8_t *>(::malloc(OSC_PACKET_MAX));
             atomic_store(&nStateMode, SM_LOADING);
+            atomic_store(&nNoteNamesReq, 0);
             atomic_store(&nDumpReq, 0);
             nDumpResp       = 0;
             atomic_store(&nShmReqs, 0);
@@ -1617,6 +1618,11 @@ namespace lsp
                     pExt->iDisplay->queue_draw(pExt->iDisplay->handle);
                     bQueueDraw      = false;
                 }
+
+                // Check that note names have changed. The request is reset before the notification
+                // to not to lose changes made by other threads at the same time
+                if ((pExt->pMidnam != NULL) && (atomic_cas(&nNoteNamesReq, uatomic_t(1), uatomic_t(0))))
+                    pExt->pMidnam->update(pExt->pMidnam->handle);
             }
 
             // Check that patch request is pending
@@ -2618,6 +2624,118 @@ namespace lsp
         void Wrapper::query_display_draw()
         {
             bQueueDraw = true;
+        }
+
+        void Wrapper::query_note_names_update()
+        {
+            atomic_store(&nNoteNamesReq, 1);
+        }
+
+        bool Wrapper::make_midnam_model(LSPString *dst)
+        {
+            // The model should be unique for each plugin instance
+            const meta::plugin_t *meta  = pPlugin->metadata();
+            return dst->fmt_utf8("LSP %s:%p", meta->description, this) > 0;
+        }
+
+        char *Wrapper::midnam_model()
+        {
+            LSPString model;
+            return (make_midnam_model(&model)) ? model.clone_utf8() : NULL;
+        }
+
+        bool Wrapper::append_xml_escaped(LSPString *dst, const LSPString *src)
+        {
+            for (size_t i=0, n=src->length(); i<n; ++i)
+            {
+                const lsp_wchar_t ch    = src->char_at(i);
+                bool res                = true;
+
+                switch (ch)
+                {
+                    case '&':   res = dst->append_ascii("&amp;");   break;
+                    case '<':   res = dst->append_ascii("&lt;");    break;
+                    case '>':   res = dst->append_ascii("&gt;");    break;
+                    case '\"':  res = dst->append_ascii("&quot;");  break;
+                    default:
+                        // Skip characters not allowed in XML
+                        if ((ch >= 0x20) && (ch != 0xfffe) && (ch != 0xffff))
+                            res = dst->append(ch);
+                        break;
+                }
+
+                if (!res)
+                    return false;
+            }
+
+            return true;
+        }
+
+        char *Wrapper::midnam_document()
+        {
+            // Obtain names from plugin
+            core::NoteNames names;
+            if (pPlugin->note_names(&names) != STATUS_OK)
+                return NULL;
+
+            // Form the header. The document is generated even if there are no names, otherwise
+            // the host would keep the outdated ones.
+            LSPString model, xml, name;
+            if (!make_midnam_model(&model))
+                return NULL;
+
+            bool res = xml.append_ascii(
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+                "<!DOCTYPE MIDINameDocument PUBLIC \"-//MIDI Manufacturers Association//DTD MIDINameDocument 1.0//EN\""
+                " \"http://www.midi.org/dtds/MIDINameDocument10.dtd\">\n"
+                "<MIDINameDocument>\n"
+                "<Author/>\n"
+                "<MasterDeviceNames>\n"
+                "<Manufacturer>LSP</Manufacturer>\n"
+                "<Model>");
+            res = res && append_xml_escaped(&xml, &model);
+            res = res && xml.append_ascii(
+                "</Model>\n"
+                "<CustomDeviceMode Name=\"Default\">\n"
+                "<ChannelNameSetAssignments>\n");
+            for (size_t i=1; (res) && (i <= core::NoteNames::CHANNELS); ++i)
+                res = xml.fmt_append_ascii("<ChannelNameSetAssign Channel=\"%d\" NameSet=\"Channel %d\"/>\n", int(i), int(i)) > 0;
+            res = res && xml.append_ascii(
+                "</ChannelNameSetAssignments>\n"
+                "</CustomDeviceMode>\n");
+
+            // Emit note names for each channel
+            for (size_t i=1; (res) && (i <= core::NoteNames::CHANNELS); ++i)
+            {
+                res = xml.fmt_append_ascii(
+                    "<ChannelNameSet Name=\"Channel %d\">\n"
+                    "<AvailableForChannels><AvailableChannel Channel=\"%d\" Available=\"true\"/></AvailableForChannels>\n"
+                    "<UsesNoteNameList Name=\"Notes %d\"/>\n"
+                    "</ChannelNameSet>\n",
+                    int(i), int(i), int(i)) > 0;
+            }
+            for (size_t i=1; (res) && (i <= core::NoteNames::CHANNELS); ++i)
+            {
+                res = xml.fmt_append_ascii("<NoteNameList Name=\"Notes %d\">\n", int(i)) > 0;
+                for (size_t j=0; (res) && (j < core::NoteNames::NOTES); ++j)
+                {
+                    if (names.get(&name, i - 1, j) != STATUS_OK)
+                        return NULL;
+                    if (name.is_empty())
+                        continue;
+
+                    res = xml.fmt_append_ascii("<Note Number=\"%d\" Name=\"", int(j)) > 0;
+                    res = res && append_xml_escaped(&xml, &name);
+                    res = res && xml.append_ascii("\"/>\n");
+                }
+                res = res && xml.append_ascii("</NoteNameList>\n");
+            }
+
+            res = res && xml.append_ascii(
+                "</MasterDeviceNames>\n"
+                "</MIDINameDocument>\n");
+
+            return (res) ? xml.clone_utf8() : NULL;
         }
 
         void Wrapper::request_settings_update()

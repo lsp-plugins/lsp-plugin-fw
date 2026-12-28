@@ -153,6 +153,11 @@ namespace lsp
             return false;
         }
 
+        status_t Module::note_names(core::NoteNames *names)
+        {
+            return STATUS_OK;
+        }
+
         core::KVTStorage *Module::kvt_lock()
         {
             return (pWrapper != NULL) ? pWrapper->kvt_lock() : NULL;

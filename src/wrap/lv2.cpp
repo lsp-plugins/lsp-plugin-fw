@@ -264,6 +264,33 @@ namespace lsp
             job_end
         };
 
+        static char *midnam_document(LV2_Handle instance)
+        {
+            lsp_trace("instance = %p", instance);
+            lv2::Wrapper *w = reinterpret_cast<lv2::Wrapper *>(instance);
+            return w->midnam_document();
+        }
+
+        static char *midnam_model(LV2_Handle instance)
+        {
+            lsp_trace("instance = %p", instance);
+            lv2::Wrapper *w = reinterpret_cast<lv2::Wrapper *>(instance);
+            return w->midnam_model();
+        }
+
+        static void midnam_free(char *str)
+        {
+            if (str != NULL)
+                ::free(str);
+        }
+
+        static const LV2_Midnam_Interface midnam_interface =
+        {
+            midnam_document,
+            midnam_model,
+            midnam_free
+        };
+
         const void *extension_data(const char * uri)
         {
             lsp_trace("requested extension data = %s", uri);
@@ -284,6 +311,21 @@ namespace lsp
             }
 
             return NULL;
+        }
+
+        /**
+         * The host considers that plugin provides note names if it returns the MIDNAM interface,
+         * so the interface should be reported only by plugins that really support it.
+         */
+        static const void *note_names_extension_data(const char * uri)
+        {
+            if (!::strcmp(uri, LV2_MIDNAM__interface))
+            {
+                lsp_trace("  midnam_interface = %p", &midnam_interface);
+                return &midnam_interface;
+            }
+
+            return extension_data(uri);
         }
 
         static ssize_t cmp_descriptors(const LV2_Descriptor *d1, const LV2_Descriptor *d2)
@@ -337,7 +379,7 @@ namespace lsp
                     d->run                  = run;
                     d->deactivate           = deactivate;
                     d->cleanup              = cleanup;
-                    d->extension_data       = extension_data;
+                    d->extension_data       = (meta->extensions & meta::E_NOTE_NAMES) ? note_names_extension_data : extension_data;
                 }
             }
 

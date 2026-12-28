@@ -44,6 +44,7 @@
 
 // Non-official features
 #include <ardour/inline-display.h>
+#include <lsp-plug.in/plug-fw/wrap/lv2/ext/midnam.h>
 #include <lsp-plug.in/plug-fw/wrap/lv2/ext/osc.h>
 
 // Other header includes

@@ -31,6 +31,7 @@
 #include <lsp-plug.in/plug-fw/plug/ICanvas.h>
 #include <lsp-plug.in/plug-fw/plug/data.h>
 #include <lsp-plug.in/plug-fw/core/KVTStorage.h>
+#include <lsp-plug.in/plug-fw/core/NoteNames.h>
 
 #include <lsp-plug.in/common/types.h>
 #include <lsp-plug.in/dsp-units/iface/IStateDumper.h>
@@ -251,6 +252,18 @@ namespace lsp
                  * @return status of operation
                  */
                 virtual bool                inline_display(ICanvas *cv, size_t width, size_t height);
+
+                /**
+                 * Report names of MIDI notes to the host. This method is not called from the realtime thread
+                 * and can issue synchronization locks and memory allocations.
+                 * This feature will not work unless E_NOTE_NAMES extension is specified in plugin's metadata.
+                 * The plugin should call IWrapper::query_note_names_update() each time the names become changed.
+                 * Caller thread: [user]
+                 *
+                 * @param names empty list to store names
+                 * @return status of operation
+                 */
+                virtual status_t            note_names(core::NoteNames *names);
 
                 /**
                  * Handle UI activation event. Issued when the wrapper detects at least one plugin's UI opened.
