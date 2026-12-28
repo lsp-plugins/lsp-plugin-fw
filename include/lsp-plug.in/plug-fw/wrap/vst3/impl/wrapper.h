@@ -113,6 +113,7 @@ namespace lsp
             // Destroy plugin
             if (pPlugin != NULL)
             {
+                pPlugin->destroy();
                 delete pPlugin;
                 pPlugin         = NULL;
             }
@@ -947,6 +948,7 @@ namespace lsp
             // Destroy plugin
             if (pPlugin != NULL)
             {
+                pPlugin->destroy();
                 delete pPlugin;
                 pPlugin         = NULL;
             }
