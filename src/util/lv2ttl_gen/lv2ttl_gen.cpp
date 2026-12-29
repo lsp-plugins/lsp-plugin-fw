@@ -592,6 +592,9 @@ namespace lsp
             if ((m.port_groups != NULL) && (m.port_groups->id != NULL))
                 result |= REQ_PORT_GROUPS;
 
+            if (m.extensions & meta::E_NOTE_NAMES)
+                result |= REQ_MIDNAM;
+
             return result;
         }
 
@@ -735,10 +738,16 @@ namespace lsp
             fprintf(out, "\tlv2:requiredFeature urid:map ;\n");
 
             // Emit optional features
-            fprintf(out, "\tlv2:optionalFeature lv2:hardRTCapable, hcid:queue_draw, work:schedule, opts:options, state:mapPath ;\n");
+            fprintf(out, "\tlv2:optionalFeature lv2:hardRTCapable, hcid:queue_draw, work:schedule, opts:options, state:mapPath");
+            if (requirements & REQ_MIDNAM)
+                fprintf(out, ", midnam:update");
+            fprintf(out, " ;\n");
 
             // Emit extension data
-            fprintf(out, "\tlv2:extensionData state:interface, work:interface, hcid:interface ;\n");
+            fprintf(out, "\tlv2:extensionData state:interface, work:interface, hcid:interface");
+            if (requirements & REQ_MIDNAM)
+                fprintf(out, ", midnam:interface");
+            fprintf(out, " ;\n");
 
             // Different supported options
             if (requirements & REQ_LV2UI)
@@ -1126,6 +1135,8 @@ namespace lsp
             if (requirements & REQ_TIME)
                 emit_prefix(out, "time", LV2_TIME_URI "#");
             emit_prefix(out, "hcid", LV2_INLINEDISPLAY_PREFIX);
+            if (requirements & REQ_MIDNAM)
+                emit_prefix(out, "midnam", LV2_MIDNAM_PREFIX);
             emit_prefix(out, LV2TTL_PLUGIN_PREFIX, get_module_prefix(fname, sizeof(fname), m.uids.lv2));
             if (requirements & REQ_PORT_GROUPS)
             {

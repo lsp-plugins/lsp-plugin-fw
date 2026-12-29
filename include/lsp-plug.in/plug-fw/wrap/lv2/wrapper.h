@@ -117,6 +117,7 @@ namespace lsp
                 float                   fSampleRate;
                 uint8_t                *pOscPacket;     // OSC packet data
                 uatomic_t               nStateMode;     // State change flag
+                uatomic_t               nNoteNamesReq;  // Pending request for update of note names
                 uatomic_t               nDumpReq;
                 uatomic_t               nDumpResp;
                 atomic_t                nShmReqs;       // Number of SHM state requests
@@ -169,6 +170,10 @@ namespace lsp
 
                 void                            do_destroy();
 
+                void                            notify_midi_note_names_changed();
+                bool                            make_midnam_model(LSPString *dst) const;
+                static bool                     append_xml_escaped(LSPString *dst, const LSPString *src);
+
                 static ssize_t                  compare_ports_by_urid(const lv2::Port *a, const lv2::Port *b);
 
             public:
@@ -212,6 +217,10 @@ namespace lsp
                 // Inline display part
                 LV2_Inline_Display_Image_Surface *render_inline_display(size_t width, size_t height);
 
+                // MIDNAM part
+                char                           *midnam_document() const;
+                char                           *midnam_model() const;
+
                 lv2::Port                      *port(const char *id);
                 lv2::Port                      *port_by_urid(LV2_URID urid);
 
@@ -232,6 +241,7 @@ namespace lsp
                 virtual const meta::package_t  *package() const override;
                 virtual bool                    has_inline_display() const override;
                 virtual void                    query_display_draw() override;
+                virtual void                    query_note_names_update() override;
                 virtual void                    request_settings_update() override;
                 virtual meta::plugin_format_t   plugin_format() const override;
                 virtual const core::ShmState   *shm_state() override;

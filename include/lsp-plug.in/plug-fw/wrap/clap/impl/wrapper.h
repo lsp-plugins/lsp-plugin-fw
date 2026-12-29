@@ -1,6 +1,6 @@
 /*
- * Copyright (C) 2025 Linux Studio Plugins Project <https://lsp-plug.in/>
- *           (C) 2025 Vladimir Sadovnikov <sadko4u@gmail.com>
+ * Copyright (C) 2026 Linux Studio Plugins Project <https://lsp-plug.in/>
+ *           (C) 2026 Vladimir Sadovnikov <sadko4u@gmail.com>
  *
  * This file is part of lsp-plugin-fw
  * Created on: 24 дек. 2022 г.
@@ -26,6 +26,7 @@
 
 #include <clap/clap.h>
 #include <lsp-plug.in/ipc/NativeExecutor.h>
+#include <lsp-plug.in/plug-fw/core/NoteNames.h>
 #include <lsp-plug.in/plug-fw/wrap/clap/wrapper.h>
 #include <lsp-plug.in/runtime/system.h>
 #include <lsp-plug.in/stdlib/stdio.h>
@@ -60,13 +61,18 @@ namespace lsp
             nDumpResp           = 0;
             atomic_store(&nStateReq, 0);
             nStateResp          = 0;
+            atomic_store(&nNoteNameReq, 0);
+            nNoteNameResp       = 0;
+            nNoteNameNtf        = 0;
             atomic_store(&nPresetFlags, 0);
+            atomic_store(&nCallbackState, CB_IDLE);
 
             core::init_preset_state(&sPresetState);
 
             bLatencyChanged     = false;
             bUpdateSettings     = true;
             bStateManage        = false;
+            bRequestCallback    = false;
             pSamplePlayer       = NULL;
             pShmClient          = NULL;
 
@@ -1214,17 +1220,30 @@ namespace lsp
             // The latency is only allowed to change if the plugin is deactivated.
             // If the plugin is activated, call host->request_restart()
             // [main thread]
-            ssize_t latency = pPlugin->latency();
+            ssize_t latency         = pPlugin->latency();
             if (latency != nLatency)
             {
                 lsp_trace("Plugin latency changed from %d to %d", int(nLatency), int(latency));
-
                 if (!bLatencyChanged)
                 {
-                    bLatencyChanged       = true;
-                    pHost->request_callback(pHost);
+                    bLatencyChanged         = true;
+                    request_callback();
                 }
             }
+
+            // Check that note names have changed
+            // From CLAP documentation:
+            // Informs the host that the note names have changed.
+            // [main-thread]
+            const uatomic_t note_state  = atomic_load(&nNoteNameReq);
+            if (note_state != nNoteNameNtf)
+            {
+                nNoteNameNtf            = note_state;
+                request_callback();
+            }
+
+            // Need actually to request callback?
+            sync_request_callback();
 
             // Report the size of the plugin's tail.
             ssize_t tail_size = pPlugin->tail_size();
@@ -1237,6 +1256,38 @@ namespace lsp
             return CLAP_PROCESS_CONTINUE;
         }
 
+        void Wrapper::request_callback()
+        {
+            bRequestCallback        = true;
+        }
+
+        void Wrapper::sync_request_callback()
+        {
+            const uatomic_t cb_state    = atomic_load(&nCallbackState);
+            switch (cb_state)
+            {
+                case CB_IDLE:
+                    // Callback has not been requested, change state to pending and
+                    // query host to execute callback
+                    if (bRequestCallback)
+                    {
+                        atomic_store(&nCallbackState, CB_PENDING);
+                        pHost->request_callback(pHost);
+                    }
+                    break;
+
+                case CB_PENDING:
+                    // The callback already has been requested but not executed
+                    bRequestCallback    = false;
+                    break;
+
+                case CB_RUNNING:
+                default:
+                    // Callback is currently running, repeat request on next run
+                    break;
+            }
+        }
+
         const void *Wrapper::get_extension(const char *id)
         {
             return NULL;
@@ -1244,6 +1295,9 @@ namespace lsp
 
         void Wrapper::on_main_thread()
         {
+            atomic_store(&nCallbackState, CB_RUNNING);
+            lsp_finally { atomic_store(&nCallbackState, CB_IDLE); };
+
             if (pPlugin->active())
             {
                 // Request plugin restart if latency has changed
@@ -1255,7 +1309,7 @@ namespace lsp
                     pHost->request_restart(pHost);
             }
 
-            uint32_t state_req = atomic_load(&nStateReq);
+            const uint32_t state_req = atomic_load(&nStateReq);
             if (state_req != nStateResp)
             {
                 // From CLAP documentation:
@@ -1265,6 +1319,18 @@ namespace lsp
                 if (pExt->state != NULL)
                     pExt->state->mark_dirty(pHost);
                 nStateResp = state_req;
+            }
+
+            const uint32_t note_req = atomic_load(&nNoteNameReq);
+            if (note_req != nNoteNameResp)
+            {
+                // Synchronize state of note names and notify host about changes
+                if (pExt->note_name != NULL)
+                {
+                    sync_note_names();
+                    pExt->note_name->changed(pHost);
+                }
+                nNoteNameResp    = note_req;
             }
         }
 
@@ -2380,6 +2446,83 @@ namespace lsp
         {
             if (pExecutor != NULL)
                 pExecutor->set_offline_mode(offline);
+
+            return true;
+        }
+
+        void Wrapper::query_note_names_update()
+        {
+            atomic_add(&nNoteNameReq, uatomic_t(1));
+        }
+
+        void Wrapper::sync_note_names()
+        {
+            // Obtain names from plugin
+            core::NoteNames names;
+            vNoteNames.flush();
+            if (pPlugin->note_names(&names) != STATUS_OK)
+                return;
+
+            lsp_trace("Submitted number of notes: %d, capacity: %d",
+                int(names.submitted()), int(names.capacity()));
+
+            // Iterate over all notes
+            for (size_t note=0; note < core::NoteNames::NUM_NOTES; ++note)
+            {
+                LSPString notes[core::NoteNames::NUM_CHANNELS];
+                bool all_equal = true;
+
+                // Get note names and verify that all notes are equal
+                for (size_t ch=0; ch < core::NoteNames::NUM_CHANNELS; ++ch)
+                {
+                    names.get(&notes[ch], ch, note);
+                    if ((all_equal) && (ch > 0) && (!notes[0].equals(&notes[ch])))
+                        all_equal       = false;
+                }
+
+                // Now form the result
+                const size_t channels = (all_equal) ? 1 : 16;
+                for (size_t ch=0; ch < channels; ++ch)
+                {
+                    // Ensure that note name is not empty
+                    if (notes[ch].is_empty())
+                        continue;
+                    const char *name = notes[ch].get_utf8();
+                    if (name == NULL)
+                        return;
+
+                    // Create new record
+                    clap_note_name_t * const item   = vNoteNames.add();
+                    if (item == NULL)
+                        return;
+                    bzero(item, sizeof(clap_note_name_t));
+
+                    strncpy(item->name, name, CLAP_NAME_SIZE);
+                    item->name[CLAP_NAME_SIZE-1]    = '\0';
+                    item->port                      = -1;
+                    item->key                       = int16_t(note);
+                    item->channel                   = (all_equal) ? -1 : int16_t(ch);
+
+                    lsp_trace("  added note port=%d, channel=%d, key=%d name=%s",
+                        int(item->port), int(item->channel), int(item->key), item->name);
+                }
+            }
+
+            lsp_trace("generated %d note name records", int(vNoteNames.size()));
+        }
+
+        uint32_t Wrapper::note_name_count() const
+        {
+            return vNoteNames.size();
+        }
+
+        bool Wrapper::get_note_name(clap_note_name_t *note, size_t index) const
+        {
+            const clap_note_name *item = vNoteNames.get(index);
+            if (item == NULL)
+                return false;
+
+            memcpy(note, item, sizeof(clap_note_name_t));
 
             return true;
         }

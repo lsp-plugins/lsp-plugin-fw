@@ -297,6 +297,35 @@ namespace lsp
             .set = set_render
         };
 
+        //---------------------------------------------------------------------
+        // Note name extension
+        uint32_t CLAP_ABI note_name_count(const clap_plugin_t *plugin)
+        {
+            lsp_trace("plugin=%p", plugin);
+            Wrapper * const w = static_cast<Wrapper *>(plugin->plugin_data);
+            return w->note_name_count();
+        }
+
+        bool CLAP_ABI get_note_name(const clap_plugin_t *plugin, uint32_t index, clap_note_name_t *note_name)
+        {
+            lsp_trace("plugin=%p, index=%d", plugin, int(index));
+            Wrapper * const w = static_cast<Wrapper *>(plugin->plugin_data);
+            if (w->get_note_name(note_name, index))
+            {
+                lsp_trace("plugin=%p, index=%d, port=%d, channel=%d, key=%d, name=%s",
+                    plugin, int(index), int(note_name->port), int(note_name->channel), int(note_name->key), note_name->name);
+                return true;
+            }
+            return false;
+        }
+
+        const clap_plugin_note_name note_name_extension =
+        {
+            .count = note_name_count,
+            .get = get_note_name
+        };
+
+
     #ifdef WITH_UI_FEATURE
         //---------------------------------------------------------------------
         // UI extension
@@ -619,6 +648,8 @@ namespace lsp
                 return &tail_extension;
             if (!strcmp(id, CLAP_EXT_RENDER))
                 return &render_extension;
+            if (!strcmp(id, CLAP_EXT_NOTE_NAME))
+                return &note_name_extension;
 
         #ifdef WITH_UI_FEATURE
             if ((!strcmp(id, CLAP_EXT_GUI)) && (w->ui_provided()))

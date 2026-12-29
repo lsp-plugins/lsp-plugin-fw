@@ -1,6 +1,6 @@
 /*
- * Copyright (C) 2024 Linux Studio Plugins Project <https://lsp-plug.in/>
- *           (C) 2024 Vladimir Sadovnikov <sadko4u@gmail.com>
+ * Copyright (C) 2026 Linux Studio Plugins Project <https://lsp-plug.in/>
+ *           (C) 2026 Vladimir Sadovnikov <sadko4u@gmail.com>
  *
  * This file is part of lsp-plugin-fw
  * Created on: 12 нояб. 2021 г.
@@ -264,27 +264,94 @@ namespace lsp
             job_end
         };
 
-        const void *extension_data(const char * uri)
+        static char *midnam_document(LV2_Handle instance)
         {
-            lsp_trace("requested extension data = %s", uri);
-            if (!::strcmp(uri, LV2_STATE__interface))
+            lsp_trace("instance = %p", instance);
+            lv2::Wrapper *w = reinterpret_cast<lv2::Wrapper *>(instance);
+            return w->midnam_document();
+        }
+
+        static char *midnam_model(LV2_Handle instance)
+        {
+            lsp_trace("instance = %p", instance);
+            lv2::Wrapper *w = reinterpret_cast<lv2::Wrapper *>(instance);
+            return w->midnam_model();
+        }
+
+        static void midnam_free(char *str)
+        {
+            if (str != NULL)
+                ::free(str);
+        }
+
+        static const LV2_Midnam_Interface midnam_interface =
+        {
+            midnam_document,
+            midnam_model,
+            midnam_free
+        };
+
+        typedef struct ext_entry_t
+        {
+            const char *uri;
+            const void *interface;
+        } ext_entry_t;
+
+        static const ext_entry_t common_ext_entries[] =
+        {
+            { LV2_STATE__interface,             &state_interface            },
+            { LV2_WORKER__interface,            &worker_interface           },
+            { LV2_INLINEDISPLAY__interface,     &inline_display_interface   },
+            { NULL,                             NULL                        },
+        };
+
+        static const ext_entry_t midnam_ext_entries[] =
+        {
+            { LV2_MIDNAM__interface,            &midnam_interface           },
+            { NULL,                             NULL                        },
+        };
+
+        static const void *find_extension_data(const char *uri, ...)
+        {
+            if (!uri)
+                return NULL;
+
+            va_list v;
+            va_start(v, uri);
+
+            const ext_entry_t *found = NULL;
+            do
             {
-                lsp_trace("  state_interface = %p", &state_interface);
-                return &state_interface;
-            }
-            else if (!::strcmp(uri, LV2_WORKER__interface))
-            {
-                lsp_trace("  worker_interface = %p", &worker_interface);
-                return &worker_interface;
-            }
-            else if (!::strcmp(uri, LV2_INLINEDISPLAY__interface))
-            {
-                lsp_trace("  inline_display_interface = %p", &inline_display_interface);
-                return &inline_display_interface;
+                const ext_entry_t * const list = va_arg(v, const ext_entry_t *);
+                if (list == NULL)
+                    break;
+
+                for (const ext_entry_t *item = list; item->uri != NULL; ++item)
+                {
+                    if (!::strcmp(uri, item->uri))
+                    {
+                        lsp_trace("  interface for <%s> = %p", uri, item->interface);
+                        found   = item;
+                        break;
+                    }
+                }
+            } while (!found);
+
+            va_end(v);
+
+            return (found) ? found->interface : NULL;
+        }
+
+        #define DEF_EXTENSION_FUNC(name, ...) \
+            static const void *name(const char *uri) \
+            { \
+                return find_extension_data(uri, ## __VA_ARGS__, static_cast<const ext_entry_t *>(NULL)); \
             }
 
-            return NULL;
-        }
+        DEF_EXTENSION_FUNC(default_extension_data, common_ext_entries);
+        DEF_EXTENSION_FUNC(midnam_extension_data, common_ext_entries, midnam_ext_entries);
+
+        #undef DEF_EXTENSION_FUNC
 
         static ssize_t cmp_descriptors(const LV2_Descriptor *d1, const LV2_Descriptor *d2)
         {
@@ -322,7 +389,7 @@ namespace lsp
                         break;
 
                     // Allocate new descriptor
-                    LV2_Descriptor *d = result.add();
+                    LV2_Descriptor * const d = result.add();
                     if (d == NULL)
                     {
                         lsp_warn("Error allocating LV2 descriptor for plugin %s", meta->uids.lv2);
@@ -337,7 +404,10 @@ namespace lsp
                     d->run                  = run;
                     d->deactivate           = deactivate;
                     d->cleanup              = cleanup;
-                    d->extension_data       = extension_data;
+                    d->extension_data       = default_extension_data;
+
+                    if (meta->extensions & meta::E_NOTE_NAMES)
+                        d->extension_data       = midnam_extension_data;
                 }
             }
 

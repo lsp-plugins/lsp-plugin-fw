@@ -3,7 +3,13 @@
 *******************************************************************************
 
 === 1.0.43 ===
-
+* Added possibility for plugins to provide names of MIDI notes to the host
+  (contributed by herrderkekse @ github).
+* Implemented support of LV2 MIDNAM extension for plugins that provide names of
+  MIDI notes (contributed by herrderkekse @ github).
+* Implemented support of submitting note names by the plugin for CLAP plugin format.
+* Fixed missing call of plugin's destroy() method in the VST3 wrapper (contributed
+  by herrderkekse @ github).
 
 === 1.0.42 ===
 * Fixed linkage of launcher application when test mode is enabled.

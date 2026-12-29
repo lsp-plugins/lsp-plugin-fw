@@ -94,6 +94,7 @@ namespace lsp
                 LV2_URID_Unmap         *unmap;
                 LV2_Worker_Schedule    *sched;
                 LV2_Inline_Display     *iDisplay;
+                LV2_Midnam             *pMidnam;
                 LV2_State_Map_Path     *mapPath;
                 LV2_State_Free_Path    *freePath;
                 LV2UI_Resize           *ui_resize;
@@ -250,6 +251,7 @@ namespace lsp
                     unmap               = NULL;
                     sched               = NULL;
                     iDisplay            = NULL;
+                    pMidnam             = NULL;
                     mapPath             = NULL;
                     freePath            = NULL;
                     ui_resize           = NULL;
@@ -299,6 +301,8 @@ namespace lsp
                                 ui_resize       = reinterpret_cast<LV2UI_Resize *>(f->data);
                             else if (!strcmp(f->URI, LV2_INLINEDISPLAY__queue_draw))
                                 iDisplay        = reinterpret_cast<LV2_Inline_Display *>(f->data);
+                            else if (!strcmp(f->URI, LV2_MIDNAM__update))
+                                pMidnam         = reinterpret_cast<LV2_Midnam *>(f->data);
                             else if (!strcmp(f->URI, LV2_UI__touch))
                                 pTouch          = reinterpret_cast<LV2UI_Touch *>(f->data);
                         #if !LSP_LV2_NO_INSTANCE_ACCESS

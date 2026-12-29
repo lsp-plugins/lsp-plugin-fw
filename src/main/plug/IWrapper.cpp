@@ -68,6 +68,10 @@ namespace lsp
         {
         }
 
+        void IWrapper::query_note_names_update()
+        {
+        }
+
         const position_t *IWrapper::position()
         {
             return &sPosition;

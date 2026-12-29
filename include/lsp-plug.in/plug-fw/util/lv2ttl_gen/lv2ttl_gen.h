@@ -1,6 +1,6 @@
 /*
- * Copyright (C) 2021 Linux Studio Plugins Project <https://lsp-plug.in/>
- *           (C) 2021 Vladimir Sadovnikov <sadko4u@gmail.com>
+ * Copyright (C) 2026 Linux Studio Plugins Project <https://lsp-plug.in/>
+ *           (C) 2026 Vladimir Sadovnikov <sadko4u@gmail.com>
  *
  * This file is part of lsp-plugin-fw
  * Created on: 25 дек. 2021 г.
@@ -72,6 +72,7 @@ namespace lsp
             REQ_OSC_IN      = 1 << 11,
             REQ_OSC_OUT     = 1 << 12,
             REQ_MAP_PATH    = 1 << 13,
+            REQ_MIDNAM      = 1 << 14,
 
             REQ_STRING_MASK = REQ_PATCH | REQ_STATE | REQ_PATCH_WR,
             REQ_PATH_MASK   = REQ_PATCH | REQ_STATE | REQ_MAP_PATH | REQ_WORKER | REQ_PATCH_WR,

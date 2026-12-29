@@ -1,6 +1,6 @@
 /*
- * Copyright (C) 2024 Linux Studio Plugins Project <https://lsp-plug.in/>
- *           (C) 2024 Vladimir Sadovnikov <sadko4u@gmail.com>
+ * Copyright (C) 2026 Linux Studio Plugins Project <https://lsp-plug.in/>
+ *           (C) 2026 Vladimir Sadovnikov <sadko4u@gmail.com>
  *
  * This file is part of lsp-plugin-fw
  * Created on: 24 дек. 2022 г.
@@ -73,6 +73,13 @@ namespace lsp
                     PT_LOCK     = 0x8000
                 };
 
+                enum callback_state_t
+                {
+                    CB_IDLE     = 0,
+                    CB_PENDING  = 1,
+                    CB_RUNNING  = 2,
+                };
+
             protected:
                 typedef struct audio_group_t
                 {
@@ -97,7 +104,11 @@ namespace lsp
                 uatomic_t                       nDumpResp;          // State dump response counter
                 uatomic_t                       nStateReq;          // Current version of the state
                 uatomic_t                       nStateResp;         // Last reported version of the state
+                uatomic_t                       nNoteNameReq;       // Note name state change counter
+                uatomic_t                       nNoteNameResp;      // The current version of note name state
+                uatomic_t                       nNoteNameNtf;       // The version used to request host callback
                 uatomic_t                       nPresetFlags;       // Preset flags
+                uatomic_t                       nCallbackState;     // Callback state
 
             #ifdef WITH_UI_FEATURE
                 const meta::plugin_t           *pUIMetadata;        // UI metadata
@@ -118,6 +129,7 @@ namespace lsp
                 lltl::parray<clap::StringPort>  vStringPorts;       // List of string ports
                 lltl::parray<clap::Port>        vSortedPorts;       // List of ports sorted by metadata identifier
                 lltl::parray<meta::port_t>      vGenMetadata;       // Generated metadata for virtual ports
+                lltl::darray<clap_note_name_t>  vNoteNames;         // Note names
 
                 core::KVTStorage                sKVT;               // KVT storage
                 ipc::Mutex                      sKVTMutex;          // KVT storage access mutex
@@ -125,6 +137,7 @@ namespace lsp
                 bool                            bLatencyChanged;    // Flag that indicates that the plugin restart was requested
                 bool                            bUpdateSettings;    // Trigger settings update for the nearest run
                 bool                            bStateManage;       // State management barrier
+                bool                            bRequestCallback;   // Need to request callback
                 core::SamplePlayer             *pSamplePlayer;      // Sample player
                 core::ShmClient                *pShmClient;         // Shared memory client
 
@@ -151,6 +164,9 @@ namespace lsp
                 void            process_transport_event(const clap_event_transport_t *ev);
                 void            generate_output_events(size_t offset, const clap_process_t *process);
                 status_t        serialize_preset_settings(const clap_ostream_t *os);
+                void            sync_note_names();
+                void            request_callback();
+                void            sync_request_callback();
 
         #ifdef WITH_UI_FEATURE
             protected:
@@ -222,6 +238,7 @@ namespace lsp
                 virtual void                    request_settings_update() override;
                 virtual meta::plugin_format_t   plugin_format() const override;
                 virtual const core::ShmState   *shm_state() override;
+                virtual void                    query_note_names_update() override;
 
             public:
                 // Miscellaneous functions
@@ -232,6 +249,8 @@ namespace lsp
                 void                            set_preset_state(const core::preset_state_t *state, size_t mode);
                 bool                            fetch_preset_state(core::preset_state_t *state, bool force);
                 bool                            set_offline(bool offline);
+                uint32_t                        note_name_count() const;
+                bool                            get_note_name(clap_note_name_t *note, size_t index) const;
 
         #ifdef WITH_UI_FEATURE
             public:
