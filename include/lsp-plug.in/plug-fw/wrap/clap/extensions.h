@@ -1,6 +1,6 @@
 /*
- * Copyright (C) 2024 Linux Studio Plugins Project <https://lsp-plug.in/>
- *           (C) 2024 Vladimir Sadovnikov <sadko4u@gmail.com>
+ * Copyright (C) 2026 Linux Studio Plugins Project <https://lsp-plug.in/>
+ *           (C) 2026 Vladimir Sadovnikov <sadko4u@gmail.com>
  *
  * This file is part of lsp-plugins-comp-delay
  * Created on: 25 дек. 2022 г.
@@ -37,15 +37,16 @@ namespace lsp
         struct HostExtensions
         {
             public:
-                const clap_host            *host;
-                const clap_host_latency_t  *latency;
-                const clap_host_state_t    *state;
-                const clap_host_params_t   *params;
-                const clap_host_gui_t      *gui;
-                const clap_host_tail_t     *tail;
+                const clap_host                *host;
+                const clap_host_latency_t      *latency;
+                const clap_host_state_t        *state;
+                const clap_host_params_t       *params;
+                const clap_host_gui_t          *gui;
+                const clap_host_tail_t         *tail;
+                const clap_host_note_name_t    *note_name;
 
             protected:
-                template <class T>
+                template <typename T>
                 inline const T * get_extension(const clap_host_t *host, const char *name)
                 {
                     return static_cast<const T *>(host->get_extension(host, name));
@@ -60,6 +61,7 @@ namespace lsp
                     params      = get_extension<clap_host_params_t>(host, CLAP_EXT_PARAMS);
                     gui         = get_extension<clap_host_gui_t>(host, CLAP_EXT_GUI);
                     tail        = get_extension<clap_host_tail_t>(host, CLAP_EXT_TAIL);
+                    note_name   = get_extension<clap_host_note_name_t>(host, CLAP_EXT_NOTE_NAME);
                 }
         };
     } /* namespace clap */
