@@ -1,6 +1,6 @@
 /*
- * Copyright (C) 2025 Linux Studio Plugins Project <https://lsp-plug.in/>
- *           (C) 2025 Vladimir Sadovnikov <sadko4u@gmail.com>
+ * Copyright (C) 2026 Linux Studio Plugins Project <https://lsp-plug.in/>
+ *           (C) 2026 Vladimir Sadovnikov <sadko4u@gmail.com>
  *
  * This file is part of lsp-plugin-fw
  * Created on: 28 нояб. 2021 г.
@@ -782,6 +782,7 @@ namespace lsp
 
             // Transmit atoms (if possible)
             transmit_atoms(samples);
+            notify_midi_note_names_changed();
             clear_midi_ports();
 
             // Post-process regular ports for changes
@@ -1618,11 +1619,6 @@ namespace lsp
                     pExt->iDisplay->queue_draw(pExt->iDisplay->handle);
                     bQueueDraw      = false;
                 }
-
-                // Check that note names have changed. The request is reset before the notification
-                // to not to lose changes made by other threads at the same time
-                if ((pExt->pMidnam != NULL) && (atomic_cas(&nNoteNamesReq, uatomic_t(1), uatomic_t(0))))
-                    pExt->pMidnam->update(pExt->pMidnam->handle);
             }
 
             // Check that patch request is pending
@@ -2629,6 +2625,17 @@ namespace lsp
         void Wrapper::query_note_names_update()
         {
             atomic_store(&nNoteNamesReq, 1);
+        }
+
+        void Wrapper::notify_midi_note_names_changed()
+        {
+            if (pExt->pMidnam == NULL)
+                return;
+
+            // Check that note names have changed. The request is reset before the notification
+            // to not to lose changes made by other threads at the same time
+            if (atomic_cas(&nNoteNamesReq, uatomic_t(1), uatomic_t(0)))
+                pExt->pMidnam->update(pExt->pMidnam->handle);
         }
 
         bool Wrapper::make_midnam_model(LSPString *dst) const

@@ -170,6 +170,7 @@ namespace lsp
 
                 void                            do_destroy();
 
+                void                            notify_midi_note_names_changed();
                 bool                            make_midnam_model(LSPString *dst) const;
                 static bool                     append_xml_escaped(LSPString *dst, const LSPString *src);
 

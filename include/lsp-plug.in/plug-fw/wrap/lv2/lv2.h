@@ -1,6 +1,6 @@
 /*
- * Copyright (C) 2021 Linux Studio Plugins Project <https://lsp-plug.in/>
- *           (C) 2021 Vladimir Sadovnikov <sadko4u@gmail.com>
+ * Copyright (C) 2026 Linux Studio Plugins Project <https://lsp-plug.in/>
+ *           (C) 2026 Vladimir Sadovnikov <sadko4u@gmail.com>
  *
  * This file is part of lsp-plugin-fw
  * Created on: 1 дек. 2021 г.
@@ -44,7 +44,7 @@
 
 // Non-official features
 #include <ardour/inline-display.h>
-#include <lsp-plug.in/plug-fw/wrap/lv2/ext/midnam.h>
+#include <ardour/midnam.h>
 #include <lsp-plug.in/plug-fw/wrap/lv2/ext/osc.h>
 
 // Other header includes
@@ -64,4 +64,5 @@ namespace lsp
             dst[0]          = '\0';
     }
 } /* namespace lsp */
+
 #endif /* LSP_PLUG_IN_PLUG_FW_WRAP_LV2_LV2_H_ */
