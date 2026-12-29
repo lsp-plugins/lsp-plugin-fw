@@ -1156,6 +1156,12 @@ namespace lsp
             fprintf(out, "hcid:queue_draw\n\ta lv2:Feature\n\t.\n");
             fprintf(out, "hcid:interface\n\ta lv2:ExtensionData\n\t.\n\n");
 
+            if (requirements & REQ_MIDNAM)
+            {
+                fprintf(out, "midnam:update\n\ta lv2:Feature\n\t.\n");
+                fprintf(out, "midnam:interface\n\ta lv2:ExtensionData\n\t.\n\n");
+            }
+
             // Output developer and maintainer objects
             const meta::person_t *dev = m.developer;
             if ((dev != NULL) && (dev->uid != NULL))
