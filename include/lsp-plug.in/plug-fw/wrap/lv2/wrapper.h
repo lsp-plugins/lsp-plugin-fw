@@ -170,7 +170,7 @@ namespace lsp
 
                 void                            do_destroy();
 
-                bool                            make_midnam_model(LSPString *dst);
+                bool                            make_midnam_model(LSPString *dst) const;
                 static bool                     append_xml_escaped(LSPString *dst, const LSPString *src);
 
                 static ssize_t                  compare_ports_by_urid(const lv2::Port *a, const lv2::Port *b);
@@ -217,8 +217,8 @@ namespace lsp
                 LV2_Inline_Display_Image_Surface *render_inline_display(size_t width, size_t height);
 
                 // MIDNAM part
-                char                           *midnam_document();
-                char                           *midnam_model();
+                char                           *midnam_document() const;
+                char                           *midnam_model() const;
 
                 lv2::Port                      *port(const char *id);
                 lv2::Port                      *port_by_urid(LV2_URID urid);

@@ -2631,14 +2631,14 @@ namespace lsp
             atomic_store(&nNoteNamesReq, 1);
         }
 
-        bool Wrapper::make_midnam_model(LSPString *dst)
+        bool Wrapper::make_midnam_model(LSPString *dst) const
         {
             // The model should be unique for each plugin instance
             const meta::plugin_t *meta  = pPlugin->metadata();
             return dst->fmt_utf8("LSP %s:%p", meta->description, this) > 0;
         }
 
-        char *Wrapper::midnam_model()
+        char *Wrapper::midnam_model() const
         {
             LSPString model;
             return (make_midnam_model(&model)) ? model.clone_utf8() : NULL;
@@ -2671,7 +2671,7 @@ namespace lsp
             return true;
         }
 
-        char *Wrapper::midnam_document()
+        char *Wrapper::midnam_document() const
         {
             // Obtain names from plugin
             core::NoteNames names;
@@ -2698,14 +2698,14 @@ namespace lsp
                 "</Model>\n"
                 "<CustomDeviceMode Name=\"Default\">\n"
                 "<ChannelNameSetAssignments>\n");
-            for (size_t i=1; (res) && (i <= core::NoteNames::CHANNELS); ++i)
+            for (size_t i=1; (res) && (i <= core::NoteNames::NUM_CHANNELS); ++i)
                 res = xml.fmt_append_ascii("<ChannelNameSetAssign Channel=\"%d\" NameSet=\"Channel %d\"/>\n", int(i), int(i)) > 0;
             res = res && xml.append_ascii(
                 "</ChannelNameSetAssignments>\n"
                 "</CustomDeviceMode>\n");
 
             // Emit note names for each channel
-            for (size_t i=1; (res) && (i <= core::NoteNames::CHANNELS); ++i)
+            for (size_t i=1; (res) && (i <= core::NoteNames::NUM_CHANNELS); ++i)
             {
                 res = xml.fmt_append_ascii(
                     "<ChannelNameSet Name=\"Channel %d\">\n"
@@ -2714,10 +2714,10 @@ namespace lsp
                     "</ChannelNameSet>\n",
                     int(i), int(i), int(i)) > 0;
             }
-            for (size_t i=1; (res) && (i <= core::NoteNames::CHANNELS); ++i)
+            for (size_t i=1; (res) && (i <= core::NoteNames::NUM_CHANNELS); ++i)
             {
                 res = xml.fmt_append_ascii("<NoteNameList Name=\"Notes %d\">\n", int(i)) > 0;
-                for (size_t j=0; (res) && (j < core::NoteNames::NOTES); ++j)
+                for (size_t j=0; (res) && (j < core::NoteNames::NUM_NOTES); ++j)
                 {
                     if (names.get(&name, i - 1, j) != STATUS_OK)
                         return NULL;

@@ -26,6 +26,10 @@ namespace lsp
     {
         NoteNames::NoteNames()
         {
+            for (size_t i=0; i<NUM_NOTES; ++i)
+                vMapping[i]         = NULL;
+            nSubmitted      = 0;
+            nCapacity       = 0;
         }
 
         NoteNames::~NoteNames()
@@ -35,61 +39,111 @@ namespace lsp
 
         void NoteNames::clear()
         {
-            for (size_t i=0, n=vItems.size(); i<n; ++i)
-                delete vItems.uget(i);
-            vItems.flush();
+            // For each note cleanup it's mappings
+            for (size_t i=0; i<NUM_NOTES; ++i)
+            {
+                // Check that the mapping of the note is not empty
+                item_t *list    = vMapping[i];
+                if (list == NULL)
+                    continue;
+
+                // Drop the contents of the linked list
+                vMapping[i]     = NULL;
+                do
+                {
+                    item_t *next    = list->pNext;
+                    delete list;
+                    list            = next;
+                } while (list != NULL);
+            }
+
+            // Reset counters
+            nSubmitted      = 0;
+            nCapacity       = 0;
         }
 
-        status_t NoteNames::add(uint32_t channels, uint32_t note, const LSPString *name)
+        NoteNames::item_t **NoteNames::find_by_name(item_t **root, const LSPString *name)
+        {
+            for ( ; *root != NULL; root = &(*root)->pNext)
+            {
+                if ((*root)->sName.equals(name))
+                    break;
+            }
+            return root;
+        }
+
+        status_t NoteNames::submit(uint32_t channels, uint32_t note, const LSPString *name)
         {
             if (name == NULL)
                 return STATUS_BAD_ARGUMENTS;
+            if (channels > ALL_CHANNELS_MASK)
+                return STATUS_INVALID_VALUE;
+            if (note >= NUM_NOTES)
+                return STATUS_INVALID_VALUE;
 
-            channels       &= ALL_CHANNELS;
-            if ((channels == 0) || (note >= NOTES) || (name->is_empty()))
+            // Do not perform mapping for empty channel or note name
+            if ((channels == 0) || (name->is_empty()))
                 return STATUS_OK;
 
-            item_t *item    = new item_t;
+            // First, find the mapping with the same name and update channel flags
+            item_t **dst    = find_by_name(&vMapping[note], name);
+            item_t *item    = *dst;
+
+            if (item != NULL)
+            {
+                // Increment number of submitted items only if the mask has changed
+                const uint32_t mask = item->nChannels;
+                if ((mask & channels) != channels)
+                {
+                    item->nChannels     = mask | channels;
+                    ++nSubmitted;
+                }
+                return STATUS_OK;
+            }
+
+            // Create new mapping item and add it to the collection
+            item    = new item_t();
             if (item == NULL)
                 return STATUS_NO_MEM;
 
-            item->nChannels = channels;
-            item->nNote     = note;
-            if ((!item->sName.set(name)) || (!vItems.add(item)))
+            if (!item->sName.set(name))
             {
                 delete item;
                 return STATUS_NO_MEM;
             }
+
+            item->pNext     = NULL;
+            item->nChannels = channels;
+
+            // Put the item to the collection
+            *dst            = item;
+            ++nSubmitted;
+            ++nCapacity;
 
             return STATUS_OK;
         }
 
         status_t NoteNames::get(LSPString *dst, size_t channel, uint32_t note) const
         {
-            if ((dst == NULL) || (channel >= CHANNELS))
+            if (dst == NULL)
                 return STATUS_BAD_ARGUMENTS;
+            if ((channel >= NUM_CHANNELS) || (note >= NUM_NOTES))
+                return STATUS_INVALID_VALUE;
 
             LSPString result;
             const uint32_t mask = 1 << channel;
 
-            for (size_t i=0, n=vItems.size(); i<n; ++i)
+            for (item_t *item = vMapping[note]; item != NULL; item = item->pNext)
             {
-                const item_t *item  = vItems.uget(i);
-                if ((item->nNote != note) || (!(item->nChannels & mask)))
+                // Skip mappings not related to this MIDI channel
+                if (!(item->nChannels & mask))
                     continue;
 
-                // Do not repeat the same name
-                bool found          = false;
-                for (size_t j=0; (j<i) && (!found); ++j)
-                {
-                    const item_t *prev  = vItems.uget(j);
-                    found               = (prev->nNote == note) && (prev->nChannels & mask) && (prev->sName.equals(&item->sName));
-                }
-                if (found)
-                    continue;
-
+                // Separate multiple note names with the '/' character
                 if ((!result.is_empty()) && (!result.append_ascii(" / ")))
                     return STATUS_NO_MEM;
+
+                // Append note name to the result
                 if (!result.append(&item->sName))
                     return STATUS_NO_MEM;
             }

@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2026 Linux Studio Plugins Project <https://lsp-plug.in/>
+ *           (C) 2026 Vladimir Sadovnikov <sadko4u@gmail.com>
  *
  * This file is part of lsp-plugin-fw
  * Created on: 29 Dec 2026
@@ -25,7 +26,6 @@
 
 #include <lsp-plug.in/common/status.h>
 #include <lsp-plug.in/common/types.h>
-#include <lsp-plug.in/lltl/parray.h>
 #include <lsp-plug.in/runtime/LSPString.h>
 
 namespace lsp
@@ -39,20 +39,25 @@ namespace lsp
         class NoteNames
         {
             public:
-                static constexpr size_t     CHANNELS        = 16;       // Number of MIDI channels
-                static constexpr size_t     NOTES           = 128;      // Number of MIDI notes
-                static constexpr uint32_t   ALL_CHANNELS    = 0xffff;   // Bit mask for all MIDI channels
+                static constexpr size_t     NUM_CHANNELS        = 16;       // Number of MIDI channels
+                static constexpr size_t     NUM_NOTES           = 128;      // Number of MIDI notes
+                static constexpr uint32_t   ALL_CHANNELS_MASK   = 0xffff;   // Bit mask for all MIDI channels
 
             private:
                 typedef struct item_t
                 {
-                    uint32_t            nChannels;      // Bit mask of MIDI channels
-                    uint32_t            nNote;          // MIDI note number
                     LSPString           sName;          // Name of the note
+                    item_t             *pNext;          // Pointer to the next item
+                    uint32_t            nChannels;      // Bit mask of MIDI channels
                 } item_t;
 
             private:
-                lltl::parray<item_t>    vItems;
+                item_t                 *vMapping[NUM_NOTES];
+                size_t                  nSubmitted;
+                size_t                  nCapacity;
+
+            private:
+                static item_t         **find_by_name(item_t **root, const LSPString *name);
 
             public:
                 explicit NoteNames();
@@ -67,12 +72,13 @@ namespace lsp
                 /**
                  * Add name for the note. Several names can be added for the same note.
                  *
-                 * @param channels bit mask of MIDI channels, bit 0 matches the first channel
-                 * @param note MIDI note number, notes out of MIDI range are silently ignored
+                 * @param channels bit mask of MIDI channels, bit 0 matches the first channel, channels out
+                 *        of MIDI range generate STATUS_INVALID_VALUE
+                 * @param note MIDI note number, notes out of MIDI range generate STATUS_INVALID_VALUE
                  * @param name name of the note, empty names are silently ignored
                  * @return status of operation
                  */
-                status_t        add(uint32_t channels, uint32_t note, const LSPString *name);
+                status_t        submit(uint32_t channels, uint32_t note, const LSPString *name);
 
                 /**
                  * Get name of the note. If there are several different names for the note, they are
@@ -94,7 +100,19 @@ namespace lsp
                  * Check that there are no names
                  * @return true if there are no names
                  */
-                inline bool     is_empty() const        { return vItems.is_empty();     }
+                inline bool     is_empty() const            { return nSubmitted <= 0;   }
+
+                /**
+                 * Number of modifying submit() calls issued to the mapping
+                 * @return the number of successfully submitted items
+                 */
+                inline size_t   submitted() const           { return nSubmitted;        }
+
+                /**
+                 * Get the actual capacity of the mapping storage
+                 * @return the actual capacity in mapping elements
+                 */
+                inline size_t   capacity() const            { return nCapacity;         }
         };
 
     } /* namespace core */

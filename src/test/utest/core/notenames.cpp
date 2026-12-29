@@ -23,11 +23,11 @@
 
 UTEST_BEGIN("plug_fw.core", notenames)
 
-    void add(core::NoteNames & names, uint32_t channels, uint32_t note, const char *name)
+    void submit(core::NoteNames & names, uint32_t channels, uint32_t note, const char *name)
     {
         LSPString tmp;
         UTEST_ASSERT(tmp.set_utf8(name));
-        UTEST_ASSERT(names.add(channels, note, &tmp) == STATUS_OK);
+        UTEST_ASSERT(names.submit(channels, note, &tmp) == STATUS_OK);
     }
 
     void check(const core::NoteNames & names, size_t channel, uint32_t note, const char *expected)
@@ -47,25 +47,46 @@ UTEST_BEGIN("plug_fw.core", notenames)
         UTEST_ASSERT(names.is_empty());
         check(names, 0, 36, "");
 
-        // Items that should be ignored
-        add(names, 0, 36, "No channel");
-        add(names, 1 << 16, 36, "Bad channel");
-        add(names, core::NoteNames::ALL_CHANNELS, 128, "Bad note");
-        add(names, core::NoteNames::ALL_CHANNELS, 36, "");
-        UTEST_ASSERT(names.is_empty());
-
         // Invalid arguments
-        UTEST_ASSERT(names.add(1, 36, NULL) == STATUS_BAD_ARGUMENTS);
-        UTEST_ASSERT(names.get(NULL, 0, 36) == STATUS_BAD_ARGUMENTS);
-        UTEST_ASSERT(names.get(&tmp, 16, 36) == STATUS_BAD_ARGUMENTS);
+        UTEST_ASSERT(names.submit(1 << 16, 36, &tmp) == STATUS_INVALID_VALUE); // Bad channel
+        UTEST_ASSERT(names.submit(core::NoteNames::ALL_CHANNELS_MASK, 128, &tmp) == STATUS_INVALID_VALUE); // Bad note
+        UTEST_ASSERT(names.submit(1, 36, NULL) == STATUS_BAD_ARGUMENTS); // Bad note name
+
+        UTEST_ASSERT(names.get(NULL, 0, 36) == STATUS_BAD_ARGUMENTS);   // Bad note name destination pointer
+        UTEST_ASSERT(names.get(&tmp, 16, 36) == STATUS_INVALID_VALUE);  // Bad channel number
+        UTEST_ASSERT(names.get(&tmp, 0, 128) == STATUS_INVALID_VALUE);  // Bad note number
+
+        // Items that should be ignored
+        submit(names, 0, 36, "No channel");                             // Empty channel
+        submit(names, core::NoteNames::ALL_CHANNELS_MASK, 36, "");      // Empty note name
+        UTEST_ASSERT(names.is_empty());
+        UTEST_ASSERT(names.submitted() == 0);
+        UTEST_ASSERT(names.capacity() == 0);
 
         // Join, channel filtering and duplicates
-        add(names, core::NoteNames::ALL_CHANNELS, 36, "Kick");
-        add(names, 1 << 9, 36, "Sub");
-        add(names, core::NoteNames::ALL_CHANNELS, 36, "Kick");
-        add(names, 1 << 0, 0, "First");
-        add(names, 1 << 15, 127, "Малый барабан");
-        UTEST_ASSERT(!names.is_empty());
+        submit(names, core::NoteNames::ALL_CHANNELS_MASK, 36, "Kick");
+        UTEST_ASSERT(names.submitted() == 1);
+        UTEST_ASSERT(names.capacity() == 1);
+
+        submit(names, 1 << 9, 36, "Sub");
+        UTEST_ASSERT(names.submitted() == 2);
+        UTEST_ASSERT(names.capacity() == 2);
+
+        submit(names, core::NoteNames::ALL_CHANNELS_MASK, 36, "Kick");
+        UTEST_ASSERT(names.submitted() == 2);
+        UTEST_ASSERT(names.capacity() == 2);
+
+        submit(names, 1 << 0, 0, "First");
+        UTEST_ASSERT(names.submitted() == 3);
+        UTEST_ASSERT(names.capacity() == 3);
+
+        submit(names, 1 << 5, 0, "First");
+        UTEST_ASSERT(names.submitted() == 4);
+        UTEST_ASSERT(names.capacity() == 3);
+
+        submit(names, 1 << 15, 127, "Малый барабан");
+        UTEST_ASSERT(names.submitted() == 5);
+        UTEST_ASSERT(names.capacity() == 4);
 
         check(names, 0, 36, "Kick");
         check(names, 9, 36, "Kick / Sub");
